@@ -32,6 +32,9 @@ describe('R-알림문구: 서버 문구 뒤에 대상 번호를 붙인다', () =
       350,
       '새 아이디어 제안이 접수되었습니다. 제안 #350',
     ],
+    ['05', '새 리뷰 신고가 접수됐어요.', NotificationTargetType.REPORT, 10, '새 리뷰 신고가 접수됐어요. 신고 #10'],
+    ['06', '새 프로필 신고가 접수됐어요.', NotificationTargetType.REPORT, 11, '새 프로필 신고가 접수됐어요. 신고 #11'],
+    ['07', '새 말풍선 신고가 접수됐어요.', NotificationTargetType.REPORT, 12, '새 말풍선 신고가 접수됐어요. 신고 #12'],
   ])('R-알림문구-%s', (_id, message, targetType, targetId, expected) => {
     expect(getNotificationText({ message, targetType, targetId })).toBe(expected);
   });
@@ -40,6 +43,7 @@ describe('R-알림문구: 서버 문구 뒤에 대상 번호를 붙인다', () =
 test('대상 종류에 맞는 상세 화면으로 이동한다', () => {
   expect(getNotificationPath({ targetType: NotificationTargetType.INQUIRY, targetId: 1041 })).toBe('/inquiries/1041');
   expect(getNotificationPath({ targetType: NotificationTargetType.IDEA, targetId: 350 })).toBe('/ideas/350');
+  expect(getNotificationPath({ targetType: NotificationTargetType.REPORT, targetId: 10 })).toBe('/reports/10');
 });
 
 test('읽은 시각이 있으면 읽음이다', () => {

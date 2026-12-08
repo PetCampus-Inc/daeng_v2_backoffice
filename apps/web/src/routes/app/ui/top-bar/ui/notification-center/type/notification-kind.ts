@@ -8,7 +8,7 @@
  */
 
 /**
- * 알림 종류. `NEW_INQUIRY` 새 문의, `ADDITIONAL_INQUIRY` 추가 문의, `ASSIGNEE_CHANGED` 담당자 변경, `NEW_IDEA` 새 제안
+ * 알림 종류. `NEW_INQUIRY` 새 문의, `ADDITIONAL_INQUIRY` 추가 문의, `ASSIGNEE_CHANGED` 담당자 변경, `NEW_IDEA` 새 제안, `NEW_REPORT` 새 신고(최고 관리자·운영자)
  */
 export type NotificationKind = (typeof NotificationKind)[keyof typeof NotificationKind];
 
@@ -17,4 +17,5 @@ export const NotificationKind = {
   ADDITIONAL_INQUIRY: 'ADDITIONAL_INQUIRY',
   ASSIGNEE_CHANGED: 'ASSIGNEE_CHANGED',
   NEW_IDEA: 'NEW_IDEA',
+  NEW_REPORT: 'NEW_REPORT',
 } as const;

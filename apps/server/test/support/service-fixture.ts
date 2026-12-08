@@ -98,6 +98,30 @@ const TABLES = [
     created_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id)
   )`,
+  `CREATE TABLE IF NOT EXISTS report_case (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    target_type VARCHAR(20) NOT NULL,
+    target_id BIGINT NOT NULL,
+    target_user_id BIGINT NULL,
+    status VARCHAR(20) NOT NULL,
+    first_reported_at DATETIME(6) NOT NULL,
+    last_reported_at DATETIME(6) NOT NULL,
+    snapshot_school_id BIGINT NULL,
+    snapshot_school_name VARCHAR(255) NULL,
+    snapshot_rating INT NULL,
+    snapshot_currently_attending TINYINT(1) NULL,
+    snapshot_review_image_keys JSON NULL,
+    snapshot_pet_name VARCHAR(100) NULL,
+    snapshot_pet_age INT NULL,
+    snapshot_pet_breed VARCHAR(100) NULL,
+    snapshot_pet_gender VARCHAR(20) NULL,
+    snapshot_pet_image VARCHAR(500) NULL,
+    snapshot_content TEXT NULL,
+    snapshot_written_at DATETIME(6) NULL,
+    snapshot_expires_at DATETIME(6) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report_case_target (target_type, target_id)
+  )`,
 ];
 
 /**
@@ -108,6 +132,7 @@ export class ServiceFixture {
   private readonly userPks: number[] = [];
   private readonly inquiryIds: number[] = [];
   private readonly ideaIds: number[] = [];
+  private readonly reportCaseIds: number[] = [];
   private seq = 0;
 
   private constructor(
@@ -181,6 +206,17 @@ export class ServiceFixture {
     return idea.insertId;
   }
 
+  async addReportCase(targetType: string, targetId: number): Promise<number> {
+    const now = new Date();
+    const [reportCase] = await this.pool.query<ResultSetHeader>(
+      `INSERT INTO report_case (target_type, target_id, status, first_reported_at, last_reported_at)
+       VALUES (?, ?, 'RECEIVED', ?, ?)`,
+      [targetType, targetId, now, now]
+    );
+    this.reportCaseIds.push(reportCase.insertId);
+    return reportCase.insertId;
+  }
+
   async inquiry(id: number): Promise<RowDataPacket> {
     const [rows] = await this.pool.query<RowDataPacket[]>('SELECT * FROM inquiry WHERE id = ?', [id]);
     return rows[0]!;
@@ -209,6 +245,12 @@ export class ServiceFixture {
       await this.pool.query(
         `DELETE FROM idea_suggestion WHERE id IN (${this.ideaIds.map(() => '?').join(',')})`,
         this.ideaIds
+      );
+    }
+    if (this.reportCaseIds.length > 0) {
+      await this.pool.query(
+        `DELETE FROM report_case WHERE id IN (${this.reportCaseIds.map(() => '?').join(',')})`,
+        this.reportCaseIds
       );
     }
     await this.pool.query('DELETE FROM social_user WHERE provider_id LIKE ?', [`${this.run}-%`]);
