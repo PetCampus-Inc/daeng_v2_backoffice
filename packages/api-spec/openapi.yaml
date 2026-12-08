@@ -2629,10 +2629,13 @@ components:
         writtenAt:
           type: string
           format: date-time
+          nullable: true
+          description: 작성 시각. 신고 관리 도입 전에 접수돼 알 수 없으면 `null`
         expiresAt:
           type: string
           format: date-time
-          description: 만료(예정) 시각. 작성 24시간 뒤
+          nullable: true
+          description: 만료(예정) 시각. 작성 24시간 뒤. 신고 관리 도입 전에 접수돼 알 수 없으면 `null`
 
     ReportProfileSnapshot:
       type: object
