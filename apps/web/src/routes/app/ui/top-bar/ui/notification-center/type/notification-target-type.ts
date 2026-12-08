@@ -8,11 +8,12 @@
  */
 
 /**
- * 알림 대상 종류. `INQUIRY` 문의, `IDEA` 아이디어 제안
+ * 알림 대상 종류. `INQUIRY` 문의, `IDEA` 아이디어 제안, `REPORT` 신고
  */
 export type NotificationTargetType = (typeof NotificationTargetType)[keyof typeof NotificationTargetType];
 
 export const NotificationTargetType = {
   INQUIRY: 'INQUIRY',
   IDEA: 'IDEA',
+  REPORT: 'REPORT',
 } as const;

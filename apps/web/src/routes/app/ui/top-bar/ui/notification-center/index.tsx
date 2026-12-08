@@ -94,7 +94,8 @@ export function NotificationCenter({ user }: { user: CompletedSessionUser }) {
       if (item) {
         try {
           if (item.targetType === NotificationTargetType.INQUIRY) await getInquiry(item.targetId);
-          else await getIdea(item.targetId);
+          else if (item.targetType === NotificationTargetType.IDEA) await getIdea(item.targetId);
+          else canNavigate = false;
         } catch (cause) {
           if (axios.isAxiosError(cause) && [403, 404, 410].includes(cause.response?.status ?? 0)) canNavigate = false;
           else throw cause;
