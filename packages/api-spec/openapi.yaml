@@ -18,6 +18,8 @@ tags:
     description: 팀원 계정 관리 (최고 관리자)
   - name: '1:1 문의'
     description: 1:1 문의 (최고 관리자·운영자)
+  - name: '신고 관리'
+    description: 리뷰·멍이웃 신고 (최고 관리자·운영자)
   - name: '아이디어 제안'
     description: 아이디어 제안 (조회 전용)
   - name: '변경 이력'
@@ -663,6 +665,210 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InquiryImageNotFoundError'
+
+  /reports:
+    get:
+      tags: ['신고 관리']
+      operationId: listReports
+      summary: 신고 목록
+      description: |-
+        신고를 대상(리뷰·말풍선·프로필) 단위로 묶어 반환합니다. 대상 1개가 1행입니다.
+        - 정렬: 마지막 신고일 최신순, 같으면 신고 번호 내림차순
+        - 기간: `from`~`to`에 신고가 1건이라도 들어온 대상을 반환합니다. `from`이 `to`보다 늦으면 400입니다.
+        - 검색과 필터는 모두 함께 적용됩니다.
+      parameters:
+        - name: keyword
+          in: query
+          description: |-
+            검색어(부분 일치, 대소문자 무시). 신고 번호, 대상 ID, 신고자·작성자의 이름과 이메일, 신고된 글(리뷰 본문, 말풍선 내용, 강아지 이름)을 찾습니다.
+            신고 번호와 대상 ID는 화면에 보이는 접두어(`#`, `R-`, `B-`, `D-`)를 붙여도 찾습니다.
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          description: 처리 상태. 생략하면 전체
+          schema:
+            $ref: '#/components/schemas/ReportStatus'
+        - name: targetType
+          in: query
+          description: 대상 유형. 생략하면 전체
+          schema:
+            $ref: '#/components/schemas/ReportTargetType'
+        - name: reasonCategory
+          in: query
+          description: 신고 사유 분류. 이 분류의 신고가 1건이라도 있는 대상을 반환합니다. 생략하면 전체
+          schema:
+            $ref: '#/components/schemas/ReportReasonCategory'
+        - name: from
+          in: query
+          description: 신고 접수 시작일(KST, `YYYY-MM-DD`). 생략하면 처음부터
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: 신고 접수 종료일(KST, `YYYY-MM-DD`, 이날 포함). 생략하면 끝까지
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 신고 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSummaryPage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reports/counts:
+    get:
+      tags: ['신고 관리']
+      operationId: getReportCounts
+      summary: 상태별 신고 대상 수
+      description: |-
+        상태 탭의 숫자와 사이드바 배지(`received`)에 씁니다. 신고 건수가 아니라 대상 수이며, 검색과 필터는 적용되지 않습니다.
+      responses:
+        '200':
+          description: 상태별 신고 대상 수
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportCounts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reports/{id}:
+    get:
+      tags: ['신고 관리']
+      operationId: getReport
+      summary: 신고 상세
+      description: |-
+        신고된 내용(첫 신고 당시), 대상의 현재 상태, 전체 신고, 처리 이력, 작성자를 반환합니다.
+        신고된 뒤 작성자가 대상을 고치거나 지워도 `snapshot`은 바뀌지 않습니다.
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: 신고 상세
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ReportNotFound'
+
+  /reports/{id}/adjacent:
+    get:
+      tags: ['신고 관리']
+      operationId: getAdjacentReports
+      summary: 목록 기준 이전·다음 신고
+      description: |-
+        같은 검색 조건과 목록 순서에서 이전·다음 신고 번호를 반환합니다. 조건에 이 신고가 없으면 둘 다 `null`입니다.
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - name: keyword
+          in: query
+          description: |-
+            검색어(부분 일치, 대소문자 무시). 신고 번호, 대상 ID, 신고자·작성자의 이름과 이메일, 신고된 글(리뷰 본문, 말풍선 내용, 강아지 이름)을 찾습니다.
+            신고 번호와 대상 ID는 화면에 보이는 접두어(`#`, `R-`, `B-`, `D-`)를 붙여도 찾습니다.
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          description: 처리 상태. 생략하면 전체
+          schema:
+            $ref: '#/components/schemas/ReportStatus'
+        - name: targetType
+          in: query
+          description: 대상 유형. 생략하면 전체
+          schema:
+            $ref: '#/components/schemas/ReportTargetType'
+        - name: reasonCategory
+          in: query
+          description: 신고 사유 분류. 이 분류의 신고가 1건이라도 있는 대상을 반환합니다. 생략하면 전체
+          schema:
+            $ref: '#/components/schemas/ReportReasonCategory'
+        - name: from
+          in: query
+          description: 신고 접수 시작일(KST, `YYYY-MM-DD`). 생략하면 처음부터
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: 신고 접수 종료일(KST, `YYYY-MM-DD`, 이날 포함). 생략하면 끝까지
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: 앞뒤 신고 번호
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportAdjacent'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ReportNotFound'
+
+  /reports/{id}/actions:
+    post:
+      tags: ['신고 관리']
+      operationId: handleReport
+      summary: 신고 처리
+      description: |-
+        조치를 골라 신고를 처리합니다. 되돌릴 수 없습니다.
+        - 처리 시점에 접수 상태인 신고 전체에 같은 결과가 적용됩니다.
+        - 조치는 앱에 바로 반영되고, 신고자에게 결과 알림이 갑니다. `NO_ACTION`이 아니면 작성자에게도 알림이 갑니다. 모두 알림함에만 남고 푸시는 보내지 않습니다.
+        - 대상 유형에 맞지 않는 조치나 위반 사유, `NO_ACTION`이 아닌데 위반 사유가 없는 요청, `NO_ACTION`인데 위반 사유가 있는 요청은 400입니다.
+        - 이미 처리된 신고이거나 화면을 연 뒤 대상의 상태가 바뀌어 고를 수 없게 된 조치는 409입니다. 상세를 다시 조회해 주세요.
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandleReportRequest'
+      responses:
+        '200':
+          description: 처리된 신고
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ReportNotFound'
+        '409':
+          $ref: '#/components/responses/ReportConflict'
 
   /ideas:
     get:
@@ -1526,6 +1732,14 @@ components:
       description: 문의 ID
       schema:
         type: integer
+    ReportId:
+      name: id
+      in: path
+      required: true
+      description: 신고 번호
+      schema:
+        type: integer
+        minimum: 1
 
     TeamMemberId:
       name: memberId
@@ -1614,6 +1828,19 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/InquiryConflictError'
+    ReportNotFound:
+      description: '찾을 수 없음'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ReportNotFoundError'
+    ReportConflict:
+      description: |-
+        충돌
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ReportConflictError'
     NoticeNotFound:
       description: '찾을 수 없음'
       content:
@@ -1832,6 +2059,35 @@ components:
       example:
         code: INQUIRY_REPLY_INVALID
         message: 답변은 1자 이상 500자 이하로 입력해 주세요.
+
+    ReportNotFoundError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+              enum: [REPORT_NOT_FOUND]
+      example:
+        code: REPORT_NOT_FOUND
+        message: 신고를 찾을 수 없습니다.
+
+    ReportConflictError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+              description: >-
+                `REPORT_ALREADY_HANDLED` 이미 처리된 신고입니다. `REPORT_ACTION_UNAVAILABLE` 대상의 상태가 바뀌어 고를
+                수 없는 조치입니다.
+              enum: [REPORT_ALREADY_HANDLED, REPORT_ACTION_UNAVAILABLE]
+      example:
+        code: REPORT_ALREADY_HANDLED
+        message: 이미 처리된 신고입니다. 최신 내용을 확인해 주세요.
 
     IdeaNotFoundError:
       allOf:
@@ -2140,6 +2396,549 @@ components:
           minLength: 1
           maxLength: 500
 
+    ReportStatus:
+      type: string
+      description: 신고 처리 상태. `RECEIVED` 접수, `ACTION_TAKEN` 조치 완료, `NO_ACTION` 조치 없음
+      enum: [RECEIVED, ACTION_TAKEN, NO_ACTION]
+
+    ReportTargetType:
+      type: string
+      description: 신고 대상 유형. `REVIEW` 리뷰, `NEIGHBOR_BUBBLE` 멍이웃 말풍선, `NEIGHBOR_PROFILE` 멍이웃 프로필
+      enum: [REVIEW, NEIGHBOR_BUBBLE, NEIGHBOR_PROFILE]
+
+    ReportReason:
+      type: string
+      description: |-
+        앱에서 고른 신고 사유입니다. 위반 사유도 같은 값을 쓰며, 대상 유형에 맞는 값만 고를 수 있습니다.
+        - 리뷰: `UNRELATED` 유치원과 관련 없는 내용이에요, `ADVERTISEMENT` 광고·홍보성 내용이에요, `PERSONAL_INFORMATION` 개인정보가 포함되어 있어요, `ABUSIVE_OR_DISCRIMINATORY` 욕설·비방·차별 표현이 있어요, `FALSE_OR_MALICIOUS` 허위 내용 또는 악의적인 내용이에요, `COPYRIGHT_INFRINGEMENT` 저작권 등 권리 침해가 있어요, `REPETITIVE` 같은 내용이 반복돼요, `OTHER` 기타
+        - 말풍선: `BUBBLE_ABUSIVE` 욕설·비방·차별 표현이 있어요, `BUBBLE_PERSONAL_INFO` 연락처·위치 등 개인정보가 있어요, `BUBBLE_AD` 광고·홍보성 내용이에요, `BUBBLE_SEXUAL` 선정적이거나 불쾌한 내용이에요, `BUBBLE_REPEATED` 같은 내용이 반복돼요, `BUBBLE_OTHER` 기타
+        - 프로필: `PROFILE_UNRELATED_PHOTO` 강아지와 관련 없는 사진이에요, `PROFILE_SEXUAL_PHOTO` 선정적이거나 불쾌한 사진이에요, `PROFILE_ABUSIVE_NAME` 이름에 욕설·비방·차별 표현이 있어요, `PROFILE_PERSONAL_INFO` 개인정보가 포함되어 있어요, `PROFILE_AD` 광고·홍보성 내용이에요, `PROFILE_OTHER` 기타
+      enum:
+        - ABUSIVE_OR_DISCRIMINATORY
+        - PERSONAL_INFORMATION
+        - ADVERTISEMENT
+        - UNRELATED
+        - FALSE_OR_MALICIOUS
+        - REPETITIVE
+        - COPYRIGHT_INFRINGEMENT
+        - OTHER
+        - BUBBLE_ABUSIVE
+        - BUBBLE_PERSONAL_INFO
+        - BUBBLE_AD
+        - BUBBLE_SEXUAL
+        - BUBBLE_REPEATED
+        - BUBBLE_OTHER
+        - PROFILE_UNRELATED_PHOTO
+        - PROFILE_SEXUAL_PHOTO
+        - PROFILE_ABUSIVE_NAME
+        - PROFILE_PERSONAL_INFO
+        - PROFILE_AD
+        - PROFILE_OTHER
+
+    ReportReasonCategory:
+      type: string
+      description: |-
+        목록 필터에 쓰는 신고 사유 분류입니다.
+        - `ABUSE` 욕설·비방: `ABUSIVE_OR_DISCRIMINATORY`, `BUBBLE_ABUSIVE`, `PROFILE_ABUSIVE_NAME`
+        - `PERSONAL_INFO` 개인정보: `PERSONAL_INFORMATION`, `BUBBLE_PERSONAL_INFO`, `PROFILE_PERSONAL_INFO`
+        - `ADVERTISEMENT` 광고·홍보: `ADVERTISEMENT`, `BUBBLE_AD`, `PROFILE_AD`
+        - `SEXUAL` 선정·불쾌: `BUBBLE_SEXUAL`, `PROFILE_SEXUAL_PHOTO`
+        - `UNRELATED` 관련 없음: `UNRELATED`, `PROFILE_UNRELATED_PHOTO`
+        - `FALSE_OR_MALICIOUS` 허위·악의: `FALSE_OR_MALICIOUS`
+        - `REPETITIVE` 반복: `REPETITIVE`, `BUBBLE_REPEATED`
+        - `RIGHTS_INFRINGEMENT` 권리 침해: `COPYRIGHT_INFRINGEMENT`
+        - `OTHER` 기타: `OTHER`, `BUBBLE_OTHER`, `PROFILE_OTHER`
+      enum:
+        - ABUSE
+        - PERSONAL_INFO
+        - ADVERTISEMENT
+        - SEXUAL
+        - UNRELATED
+        - FALSE_OR_MALICIOUS
+        - REPETITIVE
+        - RIGHTS_INFRINGEMENT
+        - OTHER
+
+    ReportAction:
+      type: string
+      description: |-
+        조치 종류입니다. 대상 유형마다 고를 수 있는 값이 다릅니다.
+        - 리뷰: `DELETE_REVIEW` 리뷰 삭제, `NO_ACTION` 조치 없음
+        - 말풍선: `DELETE_BUBBLE` 말풍선 삭제, `NO_ACTION` 조치 없음
+        - 프로필: `REMOVE_PHOTO` 사진 내리기, `HIDE_PROFILE` 프로필 숨기기(보호자 단위), `NO_ACTION` 조치 없음
+      enum: [DELETE_REVIEW, DELETE_BUBBLE, REMOVE_PHOTO, HIDE_PROFILE, NO_ACTION]
+
+    ReportTargetState:
+      type: string
+      description: >-
+        대상의 현재 상태. `VISIBLE` 노출 중, `HIDDEN_FROM_REPORTERS` 신고자에게만 숨겨짐(프로필), `EXPIRED`
+        만료됨(말풍선), `DELETED_BY_AUTHOR` 작성자가 삭제, `EXPOSURE_OFF` 보호자가 멍이웃 노출을 끔,
+        `REMOVED_BY_OPERATOR` 운영 삭제됨(프로필 숨기기 포함)
+      enum: [VISIBLE, HIDDEN_FROM_REPORTERS, EXPIRED, DELETED_BY_AUTHOR, EXPOSURE_OFF, REMOVED_BY_OPERATOR]
+
+    ReportHandler:
+      type: object
+      description: 신고를 처리한 팀원입니다.
+      required: [id, displayName, jobRole]
+      properties:
+        id:
+          type: integer
+        displayName:
+          type: string
+        jobRole:
+          $ref: '#/components/schemas/JobRole'
+
+    ReportSummary:
+      type: object
+      description: 신고 목록의 한 행(신고 대상 1개)입니다.
+      required:
+        [id, status, targetType, targetId, targetName, summary, mainReason, reportCount, handler, lastReportedAt]
+      properties:
+        id:
+          type: integer
+          description: 신고 번호. 대상마다 1개이며 다시 접수돼도 바뀌지 않습니다.
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        targetType:
+          $ref: '#/components/schemas/ReportTargetType'
+        targetId:
+          type: integer
+          description: 리뷰 ID, 말풍선 ID, 강아지 ID. 화면의 접두어(`R-`, `B-`, `D-`)는 프론트가 붙입니다.
+        targetName:
+          type: string
+          description: 첫 신고 당시의 대상 이름. 리뷰는 유치원 이름, 말풍선과 프로필은 강아지 이름
+          example: 해피독 유치원
+        summary:
+          type: string
+          description:
+            '첫 신고 당시 내용의 요약. 리뷰는 본문 첫 줄, 말풍선은 내용, 프로필은 이름과 나이(예: `보리 · 3살`)'
+        mainReason:
+          allOf:
+            - $ref: '#/components/schemas/ReportReason'
+          description: '`reportCount`에 포함된 신고에서 가장 많은 사유. 동점이면 그중 가장 최근에 신고된 사유'
+        reportCount:
+          type: integer
+          minimum: 1
+          description: 접수 상태면 접수 중인 신고 수, 처리가 끝났으면 마지막 처리에 포함된 신고 수
+        handler:
+          description: 마지막으로 처리한 팀원. 접수 상태면 `null`
+          oneOf:
+            - $ref: '#/components/schemas/ReportHandler'
+            - type: object
+              nullable: true
+              enum: [null]
+        lastReportedAt:
+          type: string
+          format: date-time
+
+    ReportSummaryPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportSummary'
+
+    ReportCounts:
+      type: object
+      required: [received, actionTaken, noAction, total]
+      properties:
+        received:
+          type: integer
+          minimum: 0
+          description: 접수
+        actionTaken:
+          type: integer
+          minimum: 0
+          description: 조치 완료
+        noAction:
+          type: integer
+          minimum: 0
+          description: 조치 없음
+        total:
+          type: integer
+          minimum: 0
+          description: 전체
+
+    ReportAdjacent:
+      type: object
+      required: [prevId, nextId]
+      properties:
+        prevId:
+          type: integer
+          nullable: true
+        nextId:
+          type: integer
+          nullable: true
+
+    ReportReviewSnapshot:
+      type: object
+      description: 첫 신고 당시의 리뷰입니다.
+      required: [type, schoolName, rating, content, writtenAt, isCurrentlyAttending, imageUrls]
+      properties:
+        type:
+          type: string
+          enum: [REVIEW]
+        schoolName:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        content:
+          type: string
+          description: 본문 전체
+        writtenAt:
+          type: string
+          format: date-time
+          description: 리뷰 작성일(수정했으면 수정일)
+        isCurrentlyAttending:
+          type: boolean
+          nullable: true
+          description: 작성자의 유치원 이용 상태. `true` 다니는 중, `false` 다녔음, `null` 이용 이력 없음
+        imageUrls:
+          type: array
+          description: 작성자가 사진을 지웠으면 주소가 있어도 열리지 않습니다. 이때는 대체 표시를 보여 주세요.
+          maxItems: 10
+          items:
+            type: string
+
+    ReportBubbleSnapshot:
+      type: object
+      description: 첫 신고 당시의 말풍선입니다.
+      required: [type, petName, petAge, petImageUrl, content, writtenAt, expiresAt]
+      properties:
+        type:
+          type: string
+          enum: [NEIGHBOR_BUBBLE]
+        petName:
+          type: string
+        petAge:
+          type: integer
+          nullable: true
+          description: 나이(살). 모르면 `null`
+        petImageUrl:
+          type: string
+          nullable: true
+          description: 프로필 사진이 없었으면 `null`
+        content:
+          type: string
+        writtenAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: 만료(예정) 시각. 작성 24시간 뒤
+
+    ReportProfileSnapshot:
+      type: object
+      description: 첫 신고 당시의 멍이웃 프로필입니다.
+      required: [type, petName, petAge, petBreed, petGender, petImageUrl]
+      properties:
+        type:
+          type: string
+          enum: [NEIGHBOR_PROFILE]
+        petName:
+          type: string
+        petAge:
+          type: integer
+          nullable: true
+          description: 나이(살). 모르면 `null`
+        petBreed:
+          type: string
+          nullable: true
+        petGender:
+          type: string
+          nullable: true
+          enum: [MALE, FEMALE, null]
+        petImageUrl:
+          type: string
+          nullable: true
+          description: 프로필 사진이 없었으면 `null`
+
+    ReportEntry:
+      type: object
+      description: 사용자가 접수한 신고 1건입니다.
+      required: [id, reporterName, reason, detail, reportedAt, status]
+      properties:
+        id:
+          type: integer
+        reporterName:
+          type: string
+          nullable: true
+          description: 탈퇴한 신고자면 `null`
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        detail:
+          type: string
+          nullable: true
+          maxLength: 1000
+          description: 상세 내용. 없으면 `null`
+        reportedAt:
+          type: string
+          format: date-time
+        status:
+          allOf:
+            - $ref: '#/components/schemas/ReportStatus'
+          description: 이 신고의 처리 결과
+
+    ReportReasonCount:
+      type: object
+      required: [reason, count]
+      properties:
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        count:
+          type: integer
+          minimum: 1
+
+    ReportHandledHistory:
+      type: object
+      description: 팀원이 신고를 처리한 이력입니다.
+      required: [type, occurredAt, handler, action, memo]
+      properties:
+        type:
+          type: string
+          enum: [HANDLED]
+        occurredAt:
+          type: string
+          format: date-time
+        handler:
+          $ref: '#/components/schemas/ReportHandler'
+        action:
+          $ref: '#/components/schemas/ReportAction'
+        memo:
+          type: string
+          nullable: true
+
+    ReportReopenedHistory:
+      type: object
+      description: 처리한 뒤 새 신고가 들어와 다시 접수된 이력입니다.
+      required: [type, occurredAt, previousStatus, reporterName]
+      properties:
+        type:
+          type: string
+          enum: [REOPENED]
+        occurredAt:
+          type: string
+          format: date-time
+        previousStatus:
+          type: string
+          description: 다시 접수되기 전 상태
+          enum: [ACTION_TAKEN, NO_ACTION]
+        reporterName:
+          type: string
+          nullable: true
+          description: 새로 신고한 사용자. 탈퇴했으면 `null`
+
+    ReportResult:
+      type: object
+      description: 마지막 처리 결과입니다.
+      required: [action, violationReason, memo, handler, handledAt, notifiedReporterCount, isAuthorNotified]
+      properties:
+        action:
+          $ref: '#/components/schemas/ReportAction'
+        violationReason:
+          description: 위반 사유. 조치 없음이면 `null`
+          type: string
+          nullable: true
+          enum:
+            - ABUSIVE_OR_DISCRIMINATORY
+            - PERSONAL_INFORMATION
+            - ADVERTISEMENT
+            - UNRELATED
+            - FALSE_OR_MALICIOUS
+            - REPETITIVE
+            - COPYRIGHT_INFRINGEMENT
+            - OTHER
+            - BUBBLE_ABUSIVE
+            - BUBBLE_PERSONAL_INFO
+            - BUBBLE_AD
+            - BUBBLE_SEXUAL
+            - BUBBLE_REPEATED
+            - BUBBLE_OTHER
+            - PROFILE_UNRELATED_PHOTO
+            - PROFILE_SEXUAL_PHOTO
+            - PROFILE_ABUSIVE_NAME
+            - PROFILE_PERSONAL_INFO
+            - PROFILE_AD
+            - PROFILE_OTHER
+            - null
+        memo:
+          type: string
+          nullable: true
+        handler:
+          $ref: '#/components/schemas/ReportHandler'
+        handledAt:
+          type: string
+          format: date-time
+        notifiedReporterCount:
+          type: integer
+          minimum: 0
+          description: 결과 알림을 보낸 신고자 수
+        isAuthorNotified:
+          type: boolean
+          description: 작성자(프로필은 보호자)에게 알림을 보냈는지
+
+    ReportAuthor:
+      type: object
+      description: 신고된 대상의 작성자입니다. 프로필은 보호자입니다.
+      required: [name, email, reportedTargetCount, actionTakenTargetCount]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          example: petcampus.knockdog@gmail.com
+        reportedTargetCount:
+          type: integer
+          minimum: 1
+          description: 이 사용자가 신고받은 대상 수(이 신고 포함)
+        actionTakenTargetCount:
+          type: integer
+          minimum: 0
+          description: 그중 조치 완료된 적이 있는 대상 수
+
+    ReportDetail:
+      type: object
+      required:
+        - id
+        - status
+        - targetType
+        - targetId
+        - targetName
+        - targetState
+        - hiddenReporterCount
+        - snapshot
+        - reports
+        - reasonCounts
+        - histories
+        - availableActions
+        - pendingReportCount
+        - notifiableReporterCount
+        - result
+        - author
+      properties:
+        id:
+          type: integer
+          description: 신고 번호
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        targetType:
+          $ref: '#/components/schemas/ReportTargetType'
+        targetId:
+          type: integer
+          description: 리뷰 ID, 말풍선 ID, 강아지 ID
+        targetName:
+          type: string
+          description: 첫 신고 당시의 대상 이름. 리뷰는 유치원 이름, 말풍선과 프로필은 강아지 이름
+        targetState:
+          $ref: '#/components/schemas/ReportTargetState'
+        hiddenReporterCount:
+          type: integer
+          minimum: 0
+          description: '`targetState`가 `HIDDEN_FROM_REPORTERS`일 때 대상이 숨겨진 신고자 수. 그 밖에는 0'
+        snapshot:
+          description: 첫 신고 당시 내용. `type`은 `targetType`과 같습니다.
+          oneOf:
+            - $ref: '#/components/schemas/ReportReviewSnapshot'
+            - $ref: '#/components/schemas/ReportBubbleSnapshot'
+            - $ref: '#/components/schemas/ReportProfileSnapshot'
+        reports:
+          type: array
+          description: 이 대상에 들어온 전체 신고(처리된 신고 포함). 최신순이며 첫 번째가 가장 최근 신고입니다.
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ReportEntry'
+        reasonCounts:
+          type: array
+          description: 전체 신고의 사유별 건수. 많은 순, 같으면 최근에 신고된 사유 순
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ReportReasonCount'
+        histories:
+          type: array
+          description: 처리 이력. 최신순이며 처리한 적이 없으면 빈 배열
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/ReportHandledHistory'
+              - $ref: '#/components/schemas/ReportReopenedHistory'
+        availableActions:
+          type: array
+          description: |-
+            지금 고를 수 있는 조치. 처리가 끝났으면 빈 배열입니다.
+            대상이 만료됐거나 작성자가 지웠거나 노출을 껐으면 `NO_ACTION`만 있습니다. 화면에는 대상 유형의 조치를 모두 보여 주고 여기에 없는 것은 비활성화합니다.
+          items:
+            $ref: '#/components/schemas/ReportAction'
+        pendingReportCount:
+          type: integer
+          minimum: 0
+          description: 접수 중인 신고 수. 처리하면 이 신고들에 같은 결과가 적용됩니다.
+        notifiableReporterCount:
+          type: integer
+          minimum: 0
+          description: 처리하면 결과 알림을 받을 신고자 수(탈퇴한 신고자 제외)
+        result:
+          description: 마지막 처리 결과. 접수 상태면 `null`(이전 처리는 `histories`에 있습니다)
+          oneOf:
+            - $ref: '#/components/schemas/ReportResult'
+            - type: object
+              nullable: true
+              enum: [null]
+        author:
+          description: 탈퇴한 사용자면 `null`. 이때는 조치해도 작성자에게 알림을 보내지 않습니다.
+          oneOf:
+            - $ref: '#/components/schemas/ReportAuthor'
+            - type: object
+              nullable: true
+              enum: [null]
+
+    HandleReportRequest:
+      type: object
+      required: [action, violationReason, memo]
+      properties:
+        action:
+          $ref: '#/components/schemas/ReportAction'
+        violationReason:
+          description: 위반 사유. `NO_ACTION`이면 `null`, 그 밖에는 필수입니다. 작성자 알림에 쓰입니다.
+          type: string
+          nullable: true
+          enum:
+            - ABUSIVE_OR_DISCRIMINATORY
+            - PERSONAL_INFORMATION
+            - ADVERTISEMENT
+            - UNRELATED
+            - FALSE_OR_MALICIOUS
+            - REPETITIVE
+            - COPYRIGHT_INFRINGEMENT
+            - OTHER
+            - BUBBLE_ABUSIVE
+            - BUBBLE_PERSONAL_INFO
+            - BUBBLE_AD
+            - BUBBLE_SEXUAL
+            - BUBBLE_REPEATED
+            - BUBBLE_OTHER
+            - PROFILE_UNRELATED_PHOTO
+            - PROFILE_SEXUAL_PHOTO
+            - PROFILE_ABUSIVE_NAME
+            - PROFILE_PERSONAL_INFO
+            - PROFILE_AD
+            - PROFILE_OTHER
+            - null
+        memo:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: 조치 메모. 운영팀만 보며 사용자에게 보내지 않습니다. 없으면 `null`
+      example:
+        action: DELETE_REVIEW
+        violationReason: ABUSIVE_OR_DISCRIMINATORY
+        memo: 원장 비방이 반복 신고됨. 리뷰 삭제 처리.
+
     Idea:
       type: object
       required: [id, content, user, submittedAt]
@@ -2402,15 +3201,19 @@ components:
 
     ChangeLogTargetType:
       type: string
-      description: 변경 이력의 대상 종류. `INQUIRY` 문의, `NOTICE` 공지, `TERMS_VERSION` 약관 버전, `ACCOUNT` 팀원 계정
-      enum: [INQUIRY, NOTICE, TERMS_VERSION, ACCOUNT]
+      description:
+        변경 이력의 대상 종류. `INQUIRY` 문의, `REPORT` 신고, `NOTICE` 공지, `TERMS_VERSION` 약관 버전, `ACCOUNT` 팀원
+        계정
+      enum: [INQUIRY, REPORT, NOTICE, TERMS_VERSION, ACCOUNT]
 
     ChangeLogAction:
       type: string
       description:
         기록하는 쓰기 행동입니다. 초안 수정·삭제, 표시명·직무 변경, 로그인·로그아웃, 조회는 기록하지 않습니다.
         `INQUIRY_ASSIGNED` 문의 맡기, `INQUIRY_ASSIGNEE_CHANGED` 담당자 변경, `INQUIRY_ASSIGNEE_RELEASED` 담당 해제,
-        `INQUIRY_REPLIED` 답변 저장, `NOTICE_CREATED` 공지 작성(첫 게시 시점), `NOTICE_EDITED` 게시된 공지 수정,
+        `INQUIRY_REPLIED` 답변 저장, `REPORT_REVIEW_DELETED` 신고된 리뷰 삭제, `REPORT_BUBBLE_DELETED` 신고된 말풍선
+        삭제, `REPORT_PHOTO_REMOVED` 신고된 사진 내리기, `REPORT_PROFILE_HIDDEN` 신고된 프로필 숨기기,
+        `REPORT_NO_ACTION` 신고 조치 없음, `NOTICE_CREATED` 공지 작성(첫 게시 시점), `NOTICE_EDITED` 게시된 공지 수정,
         `NOTICE_UNPUBLISHED` 게시 해제, `NOTICE_REPUBLISHED` 재게시, `TERMS_VERSION_CREATED` 새 버전 등록,
         `TERMS_VERSION_PUBLISHED` 공개, `TERMS_VERSION_WITHDRAWN` 공개 철회, `ACCOUNT_REGISTERED` 등록,
         `ACCOUNT_ROLE_CHANGED` 역할 변경, `ACCOUNT_DEACTIVATED` 비활성화, `ACCOUNT_REGISTRATION_CANCELLED` 등록 취소,
@@ -2420,6 +3223,11 @@ components:
         - INQUIRY_ASSIGNEE_CHANGED
         - INQUIRY_ASSIGNEE_RELEASED
         - INQUIRY_REPLIED
+        - REPORT_REVIEW_DELETED
+        - REPORT_BUBBLE_DELETED
+        - REPORT_PHOTO_REMOVED
+        - REPORT_PROFILE_HIDDEN
+        - REPORT_NO_ACTION
         - NOTICE_CREATED
         - NOTICE_EDITED
         - NOTICE_UNPUBLISHED
@@ -2452,13 +3260,13 @@ components:
     ChangeLogTarget:
       type: object
       description: |-
-        변경 대상입니다. `label`에는 문의 번호(예: `문의 #1045`), 기록 당시의 공지 제목, 약관 종류와 시행일(예: `서비스 이용약관 (시행 2026-11-20)`), 계정 이메일이 들어갑니다.
+        변경 대상입니다. `label`에는 문의 번호(예: `문의 #1045`), 신고 번호(예: `신고 #10`), 기록 당시의 공지 제목, 약관 종류와 시행일(예: `서비스 이용약관 (시행 2026-11-20)`), 계정 이메일이 들어갑니다.
         약관은 공개한 버전의 시행일을 고칠 수 없어서 한 버전의 이력은 항상 같은 `label`로 남습니다.
       required: [id, label]
       properties:
         id:
           type: integer
-          description: 문의 ID, 공지 ID, 약관 버전 ID, 팀원 ID
+          description: 문의 ID, 신고 번호, 공지 ID, 약관 버전 ID, 팀원 ID
         label:
           type: string
 
@@ -2810,13 +3618,13 @@ components:
       type: string
       description:
         알림 종류. `NEW_INQUIRY` 새 문의, `ADDITIONAL_INQUIRY` 추가 문의, `ASSIGNEE_CHANGED` 담당자 변경, `NEW_IDEA` 새
-        제안
-      enum: [NEW_INQUIRY, ADDITIONAL_INQUIRY, ASSIGNEE_CHANGED, NEW_IDEA]
+        제안, `NEW_REPORT` 새 신고(최고 관리자·운영자)
+      enum: [NEW_INQUIRY, ADDITIONAL_INQUIRY, ASSIGNEE_CHANGED, NEW_IDEA, NEW_REPORT]
 
     NotificationTargetType:
       type: string
-      description: 알림 대상 종류. `INQUIRY` 문의, `IDEA` 아이디어 제안
-      enum: [INQUIRY, IDEA]
+      description: 알림 대상 종류. `INQUIRY` 문의, `IDEA` 아이디어 제안, `REPORT` 신고
+      enum: [INQUIRY, IDEA, REPORT]
 
     Notification:
       type: object
@@ -2833,7 +3641,7 @@ components:
           $ref: '#/components/schemas/NotificationTargetType'
         targetId:
           type: integer
-          description: 이동할 문의 ID 또는 제안 ID
+          description: 이동할 문의 ID, 제안 ID 또는 신고 번호
         createdAt:
           type: string
           format: date-time
