@@ -112,6 +112,7 @@ describe('서식을 보존하는 약관 날짜', () => {
         effectiveDate: '2026-11-10',
         updatedAt: '',
         revision: 1,
+        reconsentRequired: true,
       },
     ]);
     expect(getRichText(cloned)).toBe(getRichText(BODY));

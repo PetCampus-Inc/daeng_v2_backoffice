@@ -37,6 +37,7 @@ const publishedTerm = (
     new Date(publishedAt)
   ),
   revision: 1,
+  reconsentRequired: true,
 });
 const PUBLISHED_SERVICE: Term[] = [
   publishedTerm(1, 'service', '2026-03-01', '2026-02-20T09:00:00+09:00', '서비스 이용약관 1판'),
@@ -61,6 +62,7 @@ const DEFAULT_TERMS: Term[] = [
     updatedAt: new Date('2026-10-06T15:00:00+09:00').toISOString(),
     body: getInitialTermBody(PUBLISHED_SERVICE),
     revision: 1,
+    reconsentRequired: true,
   },
   publishedTerm(5, 'privacy', '2026-01-01', '2025-12-20T09:00:00+09:00', '개인정보 처리방침 1판'),
   publishedTerm(6, 'privacy', '2026-11-01', '2026-10-02T09:00:00+09:00', '개인정보 처리방침 철회본', 'withdrawn'),
@@ -98,6 +100,7 @@ describe('R-약관시행일: 형식 → 과거 → 7일 → 최근 공개 시행
       '시행일은 공개일로부터 7일 이후 날짜만 지정할 수 있습니다. 2026. 10. 14. 이후로 골라 주세요.',
     ],
     ['14', 'location', '2026. 10. 14.', null],
+    ['15', 'analytics', '2026. 10. 14.', null],
   ])('R-약관시행일-%s', (_id, kind, value, expected) => {
     expect(
       validateEffectiveDate(

@@ -106,6 +106,7 @@ function TermDetail({ kind, version, edit }: { kind: TermKind; version: number; 
                 ['버전 번호', `#${version}`],
                 ['시행일', displayTermDate(term.effectiveDate)],
                 ['공개일', term.publishedAt ? formatDate(term.publishedAt) : ''],
+                ['기존 회원에게 다시 동의 받기', term.reconsentRequired ? '예' : '아니요'],
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className='text-kd-sub text-kd-foreground-muted'>{label}</dt>

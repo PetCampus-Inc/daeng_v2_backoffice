@@ -46,21 +46,29 @@ export const toTerm = (term: ServerTerm): Term => ({
   ...toTermSummary(term),
   body: fromContentBody(term.content),
   revision: term.version,
+  reconsentRequired: term.reconsentRequired,
 });
 
 /** 초안 생성 요청 본문(`POST`). 시행일이 비어 있으면 필드를 보내지 않는다. 본문은 블록 값 그대로 보낸다. */
-export const toTermCreateRequest = (effectiveDate: string | null, body: Term['body']): CreateTermsVersionRequest => ({
+export const toTermCreateRequest = (
+  effectiveDate: string | null,
+  body: Term['body'],
+  reconsentRequired: boolean
+): CreateTermsVersionRequest => ({
   ...(effectiveDate ? { effectiveDate } : {}),
   content: body,
+  reconsentRequired,
 });
 
 /** 초안 수정 요청 본문(`PATCH`). 시행일이 비어 있으면 `null`을 보내 서버의 시행일도 비운다(보내지 않으면 유지). */
 export const toTermUpdateRequest = (
   effectiveDate: string | null,
-  body: Term['body']
+  body: Term['body'],
+  reconsentRequired: boolean
 ): Omit<UpdateTermsVersionRequest, 'version'> => ({
   effectiveDate,
   content: body,
+  reconsentRequired,
 });
 
 /** 약관 목록 조회 키인지 본다. 목록 키는 `/terms/{kind}/versions`, 상세 키는 `/term-versions/{id}`다. */

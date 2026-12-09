@@ -155,14 +155,16 @@ export function useListTerms<TData = Awaited<ReturnType<typeof listTerms>>, TErr
  * @summary 약관별 버전 목록
  */
 export const listTermsVersions = (
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal
 ) => {
   return customInstance<TermsVersionSummary[]>({ url: `/terms/${kind}/versions`, method: 'GET', signal }, options);
 };
 
-export const getListTermsVersionsQueryKey = (kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS') => {
+export const getListTermsVersionsQueryKey = (
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT'
+) => {
   return [`/terms/${kind}/versions`] as const;
 };
 
@@ -170,7 +172,7 @@ export const getListTermsVersionsQueryOptions = <
   TData = Awaited<ReturnType<typeof listTermsVersions>>,
   TError = ErrorType<UnauthorizedResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listTermsVersions>>, TError, TData>>;
     request?: SecondParameter<typeof customInstance>;
@@ -197,7 +199,7 @@ export function useListTermsVersions<
   TData = Awaited<ReturnType<typeof listTermsVersions>>,
   TError = ErrorType<UnauthorizedResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listTermsVersions>>, TError, TData>> &
       Pick<
@@ -216,7 +218,7 @@ export function useListTermsVersions<
   TData = Awaited<ReturnType<typeof listTermsVersions>>,
   TError = ErrorType<UnauthorizedResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listTermsVersions>>, TError, TData>> &
       Pick<
@@ -235,7 +237,7 @@ export function useListTermsVersions<
   TData = Awaited<ReturnType<typeof listTermsVersions>>,
   TError = ErrorType<UnauthorizedResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listTermsVersions>>, TError, TData>>;
     request?: SecondParameter<typeof customInstance>;
@@ -250,7 +252,7 @@ export function useListTermsVersions<
   TData = Awaited<ReturnType<typeof listTermsVersions>>,
   TError = ErrorType<UnauthorizedResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listTermsVersions>>, TError, TData>>;
     request?: SecondParameter<typeof customInstance>;
@@ -272,7 +274,7 @@ export function useListTermsVersions<
  * @summary 약관 새 버전 초안 저장
  */
 export const createTermsVersion = (
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   createTermsVersionRequest: BodyType<CreateTermsVersionRequest>,
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal
@@ -331,7 +333,7 @@ export type CreateTermsVersionMutationResult = NonNullable<Awaited<ReturnType<ty
 export type CreateTermsVersionMutationBody = BodyType<CreateTermsVersionRequest>;
 export type CreateTermsVersionMutationError = ErrorType<TermsInputError | UnauthorizedResponse | ForbiddenResponse>;
 export type CreateTermsVersionMutationVariables = {
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS';
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT';
   data: BodyType<CreateTermsVersionRequest>;
 };
 
@@ -366,14 +368,16 @@ export const useCreateTermsVersion = <
  * @summary 새 버전 초안의 시작 내용
  */
 export const getTermsDraftTemplate = (
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal
 ) => {
   return customInstance<TermsDraftTemplate>({ url: `/terms/${kind}/draft-template`, method: 'GET', signal }, options);
 };
 
-export const getGetTermsDraftTemplateQueryKey = (kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS') => {
+export const getGetTermsDraftTemplateQueryKey = (
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT'
+) => {
   return [`/terms/${kind}/draft-template`] as const;
 };
 
@@ -381,7 +385,7 @@ export const getGetTermsDraftTemplateQueryOptions = <
   TData = Awaited<ReturnType<typeof getTermsDraftTemplate>>,
   TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTermsDraftTemplate>>, TError, TData>>;
     request?: SecondParameter<typeof customInstance>;
@@ -408,7 +412,7 @@ export function useGetTermsDraftTemplate<
   TData = Awaited<ReturnType<typeof getTermsDraftTemplate>>,
   TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTermsDraftTemplate>>, TError, TData>> &
       Pick<
@@ -427,7 +431,7 @@ export function useGetTermsDraftTemplate<
   TData = Awaited<ReturnType<typeof getTermsDraftTemplate>>,
   TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTermsDraftTemplate>>, TError, TData>> &
       Pick<
@@ -446,7 +450,7 @@ export function useGetTermsDraftTemplate<
   TData = Awaited<ReturnType<typeof getTermsDraftTemplate>>,
   TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTermsDraftTemplate>>, TError, TData>>;
     request?: SecondParameter<typeof customInstance>;
@@ -461,7 +465,7 @@ export function useGetTermsDraftTemplate<
   TData = Awaited<ReturnType<typeof getTermsDraftTemplate>>,
   TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
 >(
-  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS',
+  kind: 'SERVICE_TERMS' | 'PRIVACY_POLICY' | 'LOCATION_TERMS' | 'ANALYTICS_CONSENT',
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTermsDraftTemplate>>, TError, TData>>;
     request?: SecondParameter<typeof customInstance>;

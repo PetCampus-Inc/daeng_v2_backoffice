@@ -1,6 +1,8 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { createRichContent } from '@/util/rich-content';
+import { TERM_KIND_LABELS, TERM_KINDS } from '../../type/term-ui';
+import { readTermKind } from '../../util/term-navigation';
 import type { TermsVersion, TermsVersionSummary } from '../../type';
 import { getGetTermsVersionQueryOptions, getListTermsVersionsQueryOptions } from '../use-terms';
 import {
@@ -48,19 +50,30 @@ describe('서버 약관 값을 화면 값으로 바꾸기', () => {
       ...SERVER_SUMMARY,
       content: createRichContent('제1조'),
       announcedDate: '2026-10-07',
+      reconsentRequired: false,
     };
     const term = toTerm(server);
     expect(term.version).toBe(7);
     expect(term.revision).toBe(3);
     expect(term.body).toEqual(createRichContent('제1조'));
+    expect(term.reconsentRequired).toBe(false);
   });
 
   it('화면 종류를 서버 종류로 바꾼다', () => {
-    expect(['service', 'privacy', 'location'].map((kind) => toServerTermKind(kind as 'service'))).toEqual([
+    expect(['service', 'privacy', 'location', 'analytics'].map((kind) => toServerTermKind(kind as 'service'))).toEqual([
       'SERVICE_TERMS',
       'PRIVACY_POLICY',
       'LOCATION_TERMS',
+      'ANALYTICS_CONSENT',
     ]);
+  });
+
+  it('서버 분석 동의 종류는 화면의 analytics가 되고 약관 종류 목록·이름에 들어 있다', () => {
+    expect(toTermSummary({ ...SERVER_SUMMARY, kind: 'ANALYTICS_CONSENT' }).kind).toBe('analytics');
+    expect(TERM_KINDS).toEqual(['service', 'privacy', 'location', 'analytics']);
+    expect(TERM_KIND_LABELS.analytics).toBe('서비스 이용 분석 동의');
+    expect(readTermKind('analytics')).toBe('analytics');
+    expect(readTermKind('unknown')).toBeNull();
   });
 });
 
@@ -92,15 +105,24 @@ describe('약관 조회 계정 분리', () => {
   });
 });
 
+describe('초안 저장 요청의 재동의 필요 값', () => {
+  const body = createRichContent('제1조');
+  it('생성과 수정 요청에 재동의 필요 값을 그대로 싣는다', () => {
+    expect(toTermCreateRequest(null, body, false).reconsentRequired).toBe(false);
+    expect(toTermCreateRequest(null, body, true).reconsentRequired).toBe(true);
+    expect(toTermUpdateRequest(null, body, false).reconsentRequired).toBe(false);
+  });
+});
+
 describe('초안 저장 요청의 시행일', () => {
   const body = createRichContent('제1조');
   it('생성은 시행일이 없으면 필드를 보내지 않는다', () => {
-    expect('effectiveDate' in toTermCreateRequest(null, body)).toBe(false);
-    expect(toTermCreateRequest('2026-11-10', body).effectiveDate).toBe('2026-11-10');
+    expect('effectiveDate' in toTermCreateRequest(null, body, true)).toBe(false);
+    expect(toTermCreateRequest('2026-11-10', body, true).effectiveDate).toBe('2026-11-10');
   });
 
   it('수정은 시행일이 없으면 null을 보내 서버의 시행일을 비운다', () => {
-    expect(toTermUpdateRequest(null, body)).toMatchObject({ effectiveDate: null });
-    expect(toTermUpdateRequest('2026-11-10', body).effectiveDate).toBe('2026-11-10');
+    expect(toTermUpdateRequest(null, body, true)).toMatchObject({ effectiveDate: null });
+    expect(toTermUpdateRequest('2026-11-10', body, true).effectiveDate).toBe('2026-11-10');
   });
 });

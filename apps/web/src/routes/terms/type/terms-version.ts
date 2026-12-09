@@ -10,6 +10,8 @@ import type { ContentBody } from '@/type/content-body';
 import type { TermsVersionSummary } from './terms-version-summary';
 
 export type TermsVersion = TermsVersionSummary & {
+  /** 공개하면 기존 회원에게 다시 동의를 받을지 여부입니다. 끄면 기존 회원은 새 선택 항목만 보게 되고 필수 약관은 다시 묻지 않습니다. 공개한 뒤에는 바꿀 수 없습니다. */
+  reconsentRequired: boolean;
   /** 약관 본문 블록 JSON입니다. 제목 없이 약관 본문으로 시작하고, 맨 아래에 공고일자·시행일자가 들어갑니다. */
   content: ContentBody;
   /**
