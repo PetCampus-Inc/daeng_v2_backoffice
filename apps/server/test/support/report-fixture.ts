@@ -82,6 +82,14 @@ const TABLES = [
   )`,
 ];
 
+const ADDED_COLUMNS = [
+  'pet ADD COLUMN profile_image VARCHAR(500) NULL',
+  'pet ADD COLUMN name VARCHAR(100) NULL',
+  'pet ADD COLUMN name_image_changed_at DATETIME(6) NULL',
+  'kindergarten_app_review ADD COLUMN updated_at DATETIME(6) NULL',
+  'report_case_history ADD COLUMN no_action_reason VARCHAR(30) NULL',
+];
+
 type Values = Record<string, unknown>;
 
 /** 신고 조회가 읽는 서비스(Java) DB 테이블을 시험용으로 만들고, 이 인스턴스가 만든 행만 지운다. */
@@ -92,11 +100,11 @@ export class ReportFixture {
 
   static async create(service: ServiceFixture): Promise<ReportFixture> {
     for (const ddl of TABLES) await service.pool.query(ddl);
-    await service.pool
-      .query('ALTER TABLE pet ADD COLUMN profile_image VARCHAR(500) NULL')
-      .catch((error: { code?: string }) => {
+    for (const column of ADDED_COLUMNS) {
+      await service.pool.query(`ALTER TABLE ${column}`).catch((error: { code?: string }) => {
         if (error.code !== 'ER_DUP_FIELDNAME') throw error;
       });
+    }
     return new ReportFixture(service);
   }
 

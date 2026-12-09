@@ -16,7 +16,7 @@ import {
   type ReportListRows,
   type ReportReasonGroupRow,
 } from './report-reader.js';
-import { availableActionsOf, targetStateOf } from './report-target.js';
+import { availableActionsOf, isModifiedAfterReport, modifiedAtOf, targetStateOf } from './report-target.js';
 import type { ReportAction, ReportFilter, ReportReason } from './report-types.js';
 import type { HandleReportInput } from './report.schemas.js';
 
@@ -107,6 +107,8 @@ export class ReportsService {
       targetState,
       hiddenReporterCount: targetState === 'HIDDEN_FROM_REPORTERS' ? countReporters(reports) : 0,
       snapshot: this.snapshotOf(reportCase),
+      modifiedAt: modifiedAtOf(rows, targetState),
+      isModifiedAfterReport: isModifiedAfterReport(rows, targetState),
       reports: reports.map((report) => ({
         id: report.id,
         reporterName: report.reporterName,
@@ -130,6 +132,7 @@ export class ReportsService {
               occurredAt: kstToIso(history.createdAt),
               handler: requireHandler(handlers, history),
               action: history.action!,
+              noActionReason: history.noActionReason,
               memo: history.memo,
             }
           : {
@@ -149,6 +152,7 @@ export class ReportsService {
           : {
               action: lastHandled.action!,
               violationReason: lastHandled.violationReason,
+              noActionReason: lastHandled.noActionReason,
               memo: lastHandled.memo,
               handler: requireHandler(handlers, lastHandled),
               handledAt: kstToIso(lastHandled.createdAt),
@@ -159,7 +163,6 @@ export class ReportsService {
         name: author.name ?? '',
         email: author.email ?? '',
         reportedTargetCount: Number(author.reportedTargetCount),
-        actionTakenTargetCount: Number(author.actionTakenTargetCount),
       },
     };
   }
