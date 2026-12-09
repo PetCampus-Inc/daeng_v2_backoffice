@@ -3485,8 +3485,8 @@ components:
       type: string
       description:
         약관 종류. `SERVICE_TERMS` 서비스 이용약관, `PRIVACY_POLICY` 개인정보 처리방침, `LOCATION_TERMS` 위치기반서비스
-        이용약관
-      enum: [SERVICE_TERMS, PRIVACY_POLICY, LOCATION_TERMS]
+        이용약관, `ANALYTICS_CONSENT` 서비스 이용 분석 동의(회원이 켜고 끌 수 있는 선택 동의 문서)
+      enum: [SERVICE_TERMS, PRIVACY_POLICY, LOCATION_TERMS, ANALYTICS_CONSENT]
 
     TermsPublishStatus:
       type: string
@@ -3537,8 +3537,13 @@ components:
       allOf:
         - $ref: '#/components/schemas/TermsVersionSummary'
         - type: object
-          required: [content, announcedDate]
+          required: [content, announcedDate, reconsentRequired]
           properties:
+            reconsentRequired:
+              type: boolean
+              description:
+                공개하면 기존 회원에게 다시 동의를 받을지 여부입니다. 끄면 기존 회원은 새 선택 항목만 보게 되고 필수
+                약관은 다시 묻지 않습니다. 공개한 뒤에는 바꿀 수 없습니다.
             content:
               allOf:
                 - $ref: '#/components/schemas/ContentBody'
@@ -3581,6 +3586,9 @@ components:
           allOf:
             - $ref: '#/components/schemas/ContentBody'
           description: 약관 본문 블록 JSON입니다. 글자는 100,000자 이하여야 합니다.
+        reconsentRequired:
+          type: boolean
+          description: 공개하면 기존 회원에게 다시 동의를 받을지 여부입니다. 보내지 않으면 `true`입니다.
 
     UpdateTermsVersionRequest:
       type: object
@@ -3593,6 +3601,9 @@ components:
           description: 보내지 않으면 유지하고, `null`을 보내면 시행일을 비웁니다.
         content:
           $ref: '#/components/schemas/ContentBody'
+        reconsentRequired:
+          type: boolean
+          description: 초안에서만 바꿀 수 있습니다. 보내지 않으면 유지합니다.
         version:
           type: integer
           minimum: 0

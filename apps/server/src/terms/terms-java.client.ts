@@ -16,16 +16,18 @@ import type { TermsKind } from './terms.types.js';
 const TERMS = '/api/v0/platform-admin/legal-documents';
 const PAGE_SIZE = 100;
 
-type JavaKind = 'TERMS_OF_SERVICE' | 'PRIVACY_POLICY' | 'LOCATION_SERVICE_TERMS';
+type JavaKind = 'TERMS_OF_SERVICE' | 'PRIVACY_POLICY' | 'LOCATION_SERVICE_TERMS' | 'ANALYTICS_CONSENT';
 const TO_JAVA_KIND: Record<TermsKind, JavaKind> = {
   SERVICE_TERMS: 'TERMS_OF_SERVICE',
   PRIVACY_POLICY: 'PRIVACY_POLICY',
   LOCATION_TERMS: 'LOCATION_SERVICE_TERMS',
+  ANALYTICS_CONSENT: 'ANALYTICS_CONSENT',
 };
 const FROM_JAVA_KIND: Record<JavaKind, TermsKind> = {
   TERMS_OF_SERVICE: 'SERVICE_TERMS',
   PRIVACY_POLICY: 'PRIVACY_POLICY',
   LOCATION_SERVICE_TERMS: 'LOCATION_TERMS',
+  ANALYTICS_CONSENT: 'ANALYTICS_CONSENT',
 };
 
 const TERMS_ERRORS: JavaErrors = {
@@ -59,6 +61,8 @@ export interface JavaTermsSummary {
 
 export interface JavaTerms extends JavaTermsSummary {
   body: ContentBody;
+  /** 게시하면 기존 회원에게 다시 동의를 받을지 여부. Java가 생략하면 `true`. */
+  reconsentRequired: boolean;
 }
 
 type RawTermsSummary = Omit<
@@ -72,7 +76,7 @@ type RawTermsSummary = Omit<
   effectiveDate?: JavaTemporal | null;
   announcedDate?: JavaTemporal | null;
 };
-type RawTerms = RawTermsSummary & Pick<JavaTerms, 'body'>;
+type RawTerms = RawTermsSummary & Pick<JavaTerms, 'body'> & { reconsentRequired?: boolean };
 
 const normalizeSummary = ({ type, ...raw }: RawTermsSummary): JavaTermsSummary => ({
   ...raw,
@@ -84,7 +88,11 @@ const normalizeSummary = ({ type, ...raw }: RawTermsSummary): JavaTermsSummary =
   announcedDate: javaDate(raw.announcedDate),
 });
 
-const normalize = (raw: RawTerms): JavaTerms => ({ ...normalizeSummary(raw), body: raw.body });
+const normalize = (raw: RawTerms): JavaTerms => ({
+  ...normalizeSummary(raw),
+  body: raw.body,
+  reconsentRequired: raw.reconsentRequired ?? true,
+});
 
 /** Java 약관 관리 API 호출과 오류 변환 */
 @Injectable()
@@ -127,16 +135,20 @@ export class TermsJavaClient {
     return result.content;
   }
 
-  create(kind: TermsKind, body: { content: ContentBody; effectiveDate?: string | null }): Promise<JavaTerms> {
+  create(
+    kind: TermsKind,
+    body: { content: ContentBody; effectiveDate?: string | null; reconsentRequired?: boolean }
+  ): Promise<JavaTerms> {
     return this.item('POST', `${TERMS}/types/${TO_JAVA_KIND[kind]}/versions`, {
       body: body.content,
       ...(body.effectiveDate ? { effectiveDate: body.effectiveDate } : {}),
+      ...(body.reconsentRequired === undefined ? {} : { reconsentRequired: body.reconsentRequired }),
     });
   }
 
   update(
     id: number,
-    data: { content?: ContentBody; effectiveDate?: string | null },
+    data: { content?: ContentBody; effectiveDate?: string | null; reconsentRequired?: boolean },
     rowVersion: number
   ): Promise<JavaTerms> {
     const { content, ...rest } = data;
