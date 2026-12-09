@@ -9,6 +9,7 @@ import {
   REPORT_REASONS_BY_CATEGORY,
   type ReportAction,
   type ReportFilter,
+  type ReportNoActionReason,
   type ReportReason,
   type ReportStatus,
 } from './report-types.js';
@@ -21,6 +22,7 @@ export interface ReportCaseRow {
   targetType: ServiceReportTargetType;
   targetId: number;
   targetUserId: number | null;
+  firstReportedAt: string;
   lastReportedAt: string;
   schoolName: string | null;
   rating: number | null;
@@ -55,6 +57,7 @@ export interface ReportHistoryRow {
   action: ReportAction | null;
   violationReason: ReportReason | null;
   memo: string | null;
+  noActionReason: ReportNoActionReason | null;
   handledByMemberId: number | null;
   reopenedReportId: number | null;
   notifiedReporterCount: number | null;
@@ -69,6 +72,7 @@ export interface ReportEntryRow {
   reason: ReportReason;
   detail: string | null;
   status: ReportStatus;
+  petName: string | null;
   petImage: string | null;
   createdAt: string;
 }
@@ -77,10 +81,13 @@ export interface ReportTargetRow {
   reviewId: number | null;
   reviewDeletedAt: string | null;
   reviewRemovedByOperatorAt: string | null;
+  reviewUpdatedAt: string | null;
   bubbleId: number | null;
   petId: number | null;
   petRemovedAt: string | null;
+  petName: string | null;
   petImage: string | null;
+  petNameImageChangedAt: string | null;
   exposureEnabled: number | null;
   exposureHiddenByOperatorAt: string | null;
 }
@@ -89,7 +96,6 @@ export interface ReportAuthorRow {
   name: string | null;
   email: string | null;
   reportedTargetCount: number;
-  actionTakenTargetCount: number;
 }
 
 export interface ReportListRows {
@@ -109,7 +115,7 @@ export interface ReportDetailRows {
 
 const CASE_COLUMNS = sql`
   c.id, c.status, c.target_type AS targetType, c.target_id AS targetId, c.target_user_id AS targetUserId,
-  c.last_reported_at AS lastReportedAt, c.snapshot_school_name AS schoolName, c.snapshot_rating AS rating,
+  c.first_reported_at AS firstReportedAt, c.last_reported_at AS lastReportedAt, c.snapshot_school_name AS schoolName, c.snapshot_rating AS rating,
   c.snapshot_currently_attending AS currentlyAttending, c.snapshot_review_image_keys AS reviewImageKeys,
   c.snapshot_pet_name AS petName, c.snapshot_pet_age AS petAge, c.snapshot_pet_breed AS petBreed,
   c.snapshot_pet_gender AS petGender, c.snapshot_pet_image AS petImage, c.snapshot_content AS content,
@@ -198,8 +204,9 @@ export class ReportReader {
         tx,
         sql`
           SELECT r.id AS reviewId, r.deleted_at AS reviewDeletedAt,
-                 r.removed_by_operator_at AS reviewRemovedByOperatorAt, b.id AS bubbleId,
-                 p.id AS petId, p.removed_at AS petRemovedAt, p.profile_image AS petImage,
+                 r.removed_by_operator_at AS reviewRemovedByOperatorAt, r.updated_at AS reviewUpdatedAt,
+                 b.id AS bubbleId, p.id AS petId, p.removed_at AS petRemovedAt, p.name AS petName,
+                 p.profile_image AS petImage, p.name_image_changed_at AS petNameImageChangedAt,
                  e.enabled AS exposureEnabled, e.hidden_by_operator_at AS exposureHiddenByOperatorAt
           FROM report_case c
           LEFT JOIN kindergarten_app_review r ON c.target_type = 'REVIEW' AND r.id = c.target_id
@@ -244,7 +251,8 @@ export class ReportReader {
       tx,
       sql`
         SELECT id, case_id AS caseId, kind, previous_status AS previousStatus, next_status AS nextStatus, action,
-               violation_reason AS violationReason, memo, handled_by_member_id AS handledByMemberId,
+               violation_reason AS violationReason, memo, no_action_reason AS noActionReason,
+               handled_by_member_id AS handledByMemberId,
                reopened_report_id AS reopenedReportId, notified_reporter_count AS notifiedReporterCount,
                author_notified AS authorNotified, created_at AS createdAt
         FROM report_case_history
@@ -261,7 +269,8 @@ export class ReportReader {
       tx,
       sql`
         SELECT x.id, \`user\`.id AS reporterId, ${userNameSql()} AS reporterName, x.${reason} AS reason, x.detail,
-               x.status, ${isReview ? sql`NULL` : sql`x.snapshot_pet_image`} AS petImage, x.created_at AS createdAt
+               x.status, ${isReview ? sql`NULL` : sql`x.snapshot_pet_name`} AS petName,
+               ${isReview ? sql`NULL` : sql`x.snapshot_pet_image`} AS petImage, x.created_at AS createdAt
         FROM ${table} x
         LEFT JOIN \`user\` ON \`user\`.id = x.${reporter} AND \`user\`.status = 'ACTIVE'
         WHERE x.case_id = ${reportCase.id}
@@ -275,12 +284,7 @@ export class ReportReader {
       tx,
       sql`
         SELECT ${userNameSql()} AS name, ${userEmailSql()} AS email,
-               (SELECT COUNT(*) FROM report_case c WHERE c.target_user_id = \`user\`.id) AS reportedTargetCount,
-               (SELECT COUNT(*) FROM report_case c
-                 WHERE c.target_user_id = \`user\`.id
-                   AND (c.status = 'ACTION_TAKEN'
-                        OR EXISTS (SELECT 1 FROM report_case_history h
-                                    WHERE h.case_id = c.id AND h.next_status = 'ACTION_TAKEN'))) AS actionTakenTargetCount
+               (SELECT COUNT(*) FROM report_case c WHERE c.target_user_id = \`user\`.id) AS reportedTargetCount
         FROM \`user\`
         WHERE \`user\`.id = ${userId} AND \`user\`.status = 'ACTIVE'
       `
