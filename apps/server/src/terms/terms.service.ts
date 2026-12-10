@@ -63,12 +63,18 @@ export class TermsService {
     return this.detail(item, await this.java.allVersions(item.kind));
   }
 
-  async create(kind: TermsKind, body: { effectiveDate?: string | null; content: ContentBody }) {
+  async create(
+    kind: TermsKind,
+    body: { effectiveDate?: string | null; content: ContentBody; reconsentRequired?: boolean }
+  ) {
     const item = await this.java.create(kind, body);
     return this.detail(item, [item]);
   }
 
-  async update(id: number, body: { version: number; content?: ContentBody; effectiveDate?: string | null }) {
+  async update(
+    id: number,
+    body: { version: number; content?: ContentBody; effectiveDate?: string | null; reconsentRequired?: boolean }
+  ) {
     const { version, ...data } = body;
     return this.detail(await this.java.update(id, data, version), []);
   }
@@ -117,6 +123,7 @@ export class TermsService {
       ...this.summary(item, today, currentVersionId(versions, today)),
       content: item.body,
       announcedDate: item.announcedDate,
+      reconsentRequired: item.reconsentRequired,
     };
   }
 

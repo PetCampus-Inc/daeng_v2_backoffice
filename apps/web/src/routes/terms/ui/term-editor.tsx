@@ -87,6 +87,7 @@ export function TermEditor({
   const [initialBody] = useState(() => term?.body ?? startBody ?? getInitialTermBody([]));
   const [saved, setSaved] = useState(term);
   const [date, setDate] = useState(term?.effectiveDate ? displayTermDate(term.effectiveDate) : '');
+  const [reconsentRequired, setReconsentRequired] = useState(term?.reconsentRequired ?? true);
   const [body, setBody] = useState(initialBody);
   const [isDiscarded, setIsDiscarded] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -105,7 +106,8 @@ export function TermEditor({
   const bodyOverMessage = isBodyOver ? getTermBodyOverMessage(bodyCount) : '';
   const hasChanged =
     !sameRichContent(body, saved?.body ?? initialBody) ||
-    date !== (saved?.effectiveDate ? displayTermDate(saved.effectiveDate) : '');
+    date !== (saved?.effectiveDate ? displayTermDate(saved.effectiveDate) : '') ||
+    reconsentRequired !== (saved?.reconsentRequired ?? true);
   const title = `${TERM_KIND_LABELS[kind]} ${saved ? `버전 #${saved.version} 초안 수정` : '새 버전'}`;
   useLeaveGuard({
     isDirty: hasChanged && !isDiscarded,
@@ -150,11 +152,11 @@ export function TermEditor({
     const response = target
       ? await updateMutation.mutateAsync({
           id: target.version,
-          data: { ...toTermUpdateRequest(effectiveDate, body), version: target.revision },
+          data: { ...toTermUpdateRequest(effectiveDate, body, reconsentRequired), version: target.revision },
         })
       : await createMutation.mutateAsync({
           kind: toServerTermKind(kind),
-          data: toTermCreateRequest(effectiveDate, body),
+          data: toTermCreateRequest(effectiveDate, body, reconsentRequired),
         });
     return toSavedTerm(response);
   };
@@ -240,7 +242,7 @@ export function TermEditor({
       busy.current = false;
     }
   };
-  const contentKey = useMemo(() => ({ date, body }), [date, body]);
+  const contentKey = useMemo(() => ({ date, body, reconsentRequired }), [date, body, reconsentRequired]);
   const autoSave = useAutoSave({
     // 이 화면은 초안만 다루고, 공개 성공 뒤에는 화면을 떠나므로(`isDiscarded`) 그때부터 멈춘다.
     enabled: !isDiscarded,
@@ -361,6 +363,24 @@ export function TermEditor({
                       </li>
                     </ul>
                   </details>
+                </div>
+                <div className='space-y-2'>
+                  <div className='flex items-center gap-2'>
+                    <input
+                      id='term-reconsent'
+                      type='checkbox'
+                      className='size-4 accent-kd-primary'
+                      checked={reconsentRequired}
+                      disabled={isPending && !isAutoSaving}
+                      aria-describedby='term-reconsent-help'
+                      onChange={(event) => setReconsentRequired(event.target.checked)}
+                    />
+                    <Label htmlFor='term-reconsent'>기존 회원에게 다시 동의 받기</Label>
+                  </div>
+                  <p id='term-reconsent-help' className='text-kd-caption text-kd-foreground-muted'>
+                    끄면 기존 회원은 새 선택 항목만 보게 되고 필수 약관은 다시 묻지 않습니다. 필수 내용이 바뀐 경우에는
+                    켜 두세요. 공개한 뒤에는 바꿀 수 없습니다.
+                  </p>
                 </div>
                 <div className='space-y-2'>
                   <div className='flex items-center justify-between'>

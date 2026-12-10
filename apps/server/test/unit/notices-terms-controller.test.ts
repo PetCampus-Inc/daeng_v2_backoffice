@@ -72,6 +72,24 @@ describe('content HTTP authorization and validation', () => {
       content: { schemaVersion: 1, blocks: [] },
     });
     expect(await invalidDate.json()).toMatchObject({ code: 'TERMS_EFFECTIVE_DATE_INVALID_FORMAT' });
+    const unknownKind = await request('/terms/UNKNOWN_KIND/versions', 'SUPER_ADMIN', 'POST', {
+      content: { schemaVersion: 1, blocks: [] },
+    });
+    expect(unknownKind.status).toBe(400);
+    const badReconsent = await request('/terms/ANALYTICS_CONSENT/versions', 'SUPER_ADMIN', 'POST', {
+      reconsentRequired: 'yes',
+      content: { schemaVersion: 1, blocks: [] },
+    });
+    expect(badReconsent.status).toBe(400);
+    const analytics = await request('/terms/ANALYTICS_CONSENT/versions', 'SUPER_ADMIN', 'POST', {
+      reconsentRequired: false,
+      content: { schemaVersion: 1, blocks: [] },
+    });
+    expect(analytics.status).toBe(201);
+    expect(terms.create).toHaveBeenCalledWith(
+      'ANALYTICS_CONSENT',
+      expect.objectContaining({ reconsentRequired: false })
+    );
     const stringBody = await request('/notices', 'OPERATOR', 'POST', { title: '공지', body: '마크다운' });
     expect(stringBody.status).toBe(400);
     expect(await stringBody.json()).toMatchObject({ code: 'VALIDATION_FAILED' });
