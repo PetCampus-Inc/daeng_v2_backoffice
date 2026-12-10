@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { InboxIcon, SearchIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useRetainedList } from '@/api/use-retained-list';
 import { useAuthStore } from '@/store/auth';
+import { Badge } from '@/ui/atoms/badge';
 import { Button } from '@/ui/atoms/button';
 import { Card } from '@/ui/atoms/card';
 import { Input } from '@/ui/atoms/input';
@@ -27,6 +29,7 @@ import { formatProfileName } from '@/util/profile';
 import { useListReturnPosition } from '@/util/use-list-return-position';
 import { reportCountsQueryOptions, reportListQueryOptions, toReportListRequest } from './api/report-query';
 import {
+  REPORT_EMPTY_COPY,
   REPORT_REASON_FILTER_LABELS,
   REPORT_REASON_LABELS,
   REPORT_TAB_LABELS,
@@ -64,6 +67,13 @@ export default function ReportsRoute() {
     listParams.targetType !== 'all' ||
     listParams.reason !== 'all' ||
     listParams.period !== 'all';
+  // 탭에 신고가 하나도 없으면 검색·필터가 있어도 '검색 결과 없음'이 아니라 빈 목록을 보인다.
+  const tabTotal = countsQuery.data
+    ? listParams.status === 'all'
+      ? countsQuery.data.total
+      : countsQuery.data[listParams.status]
+    : undefined;
+  const isNoResults = hasCondition && tabTotal !== 0;
   const isListShown = reportsQuery.isSuccess;
   const isPageOutOfRange = isListShown && !isTransitioning && page > Math.max(totalPages, 1);
   const saveReturnPosition = useListReturnPosition(
@@ -209,12 +219,6 @@ export default function ReportsRoute() {
               >
                 조건에 맞는 신고를 조회하고 있습니다.
               </p>
-            ) : reports.length === 0 ? (
-              hasCondition ? (
-                <ListState kind='no-results' onAction={handleResetFilters} />
-              ) : (
-                <ListState kind='empty' />
-              )
             ) : (
               <>
                 <Table scrollLabel='신고 목록 가로 스크롤'>
@@ -228,50 +232,79 @@ export default function ReportsRoute() {
                       <TableHead>주요 사유</TableHead>
                       <TableHead className='text-right'>신고 수</TableHead>
                       <TableHead>처리자</TableHead>
-                      <TableHead className='w-kd-col-time' sort='descending'>
+                      <TableHead
+                        className='w-kd-col-time'
+                        sort={listParams.sort === 'latest' ? 'descending' : 'ascending'}
+                        onSort={() => handleChangeCondition({ sort: listParams.sort === 'latest' ? 'oldest' : null })}
+                      >
                         마지막 신고일
                       </TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
-                    {reports.map((report) => (
-                      <TableRow key={report.id} className='cursor-pointer' onClick={() => handleOpenReport(report.id)}>
-                        <TableCell className='text-kd-foreground-muted tabular-nums'>#{report.id}</TableCell>
-                        <TableCell>
-                          <ReportStatusBadge status={report.status} />
-                        </TableCell>
-                        <TableCell>{REPORT_TARGET_TYPE_LABELS[report.targetType]}</TableCell>
-                        <TableCell className='max-w-80'>
-                          <button
-                            type='button'
-                            aria-disabled={isShowingPrevious}
-                            data-list-item-id={report.id}
-                            className='block max-w-full truncate rounded-kd-2 text-left font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kd-primary focus-visible:outline-solid'
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleOpenReport(report.id);
-                            }}
-                          >
-                            {report.summary}
-                          </button>
-                          <p className='truncate text-kd-caption text-kd-foreground-muted tabular-nums'>
-                            {formatReportTarget(report)}
-                          </p>
-                        </TableCell>
-                        <TableCell>{REPORT_REASON_LABELS[report.mainReason]}</TableCell>
-                        <TableCell className='text-right tabular-nums'>{formatCount(report.reportCount)}</TableCell>
-                        <TableCell>
-                          {report.handler ? (
-                            formatProfileName(report.handler)
-                          ) : (
-                            <span className='text-kd-foreground-muted'>—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className='tabular-nums'>{formatDate(report.lastReportedAt, true)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
+                  {reports.length > 0 && (
+                    <TableBody>
+                      {reports.map((report) => (
+                        <TableRow
+                          key={report.id}
+                          className='cursor-pointer'
+                          onClick={() => handleOpenReport(report.id)}
+                        >
+                          <TableCell className='text-kd-foreground-muted tabular-nums'>#{report.id}</TableCell>
+                          <TableCell>
+                            <ReportStatusBadge status={report.status} />
+                          </TableCell>
+                          <TableCell>
+                            <Badge>{REPORT_TARGET_TYPE_LABELS[report.targetType]}</Badge>
+                          </TableCell>
+                          <TableCell className='max-w-80'>
+                            <button
+                              type='button'
+                              aria-disabled={isShowingPrevious}
+                              data-list-item-id={report.id}
+                              className='block max-w-full truncate rounded-kd-2 text-left font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kd-primary focus-visible:outline-solid'
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleOpenReport(report.id);
+                              }}
+                            >
+                              {report.summary}
+                            </button>
+                            <p className='truncate text-kd-caption text-kd-foreground-muted tabular-nums'>
+                              {formatReportTarget(report)}
+                            </p>
+                          </TableCell>
+                          <TableCell>{REPORT_REASON_LABELS[report.mainReason]}</TableCell>
+                          <TableCell className='text-right tabular-nums'>{formatCount(report.reportCount)}</TableCell>
+                          <TableCell>
+                            {report.handler ? (
+                              formatProfileName(report.handler)
+                            ) : (
+                              <span className='text-kd-foreground-muted'>—</span>
+                            )}
+                          </TableCell>
+                          <TableCell className='tabular-nums'>{formatDate(report.lastReportedAt, true)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  )}
                 </Table>
+                {/* 빈 목록·검색 결과 없음은 표 머리줄을 둔 채 그 아래 자리에 보인다(Figma 신고 목록 빈 상태). */}
+                {reports.length === 0 &&
+                  (isNoResults ? (
+                    <ListState
+                      kind='no-results'
+                      icon={<SearchIcon strokeWidth={1.8} />}
+                      title='검색 결과가 없어요'
+                      description='검색어나 필터를 바꿔 다시 찾아보세요.'
+                      onAction={handleResetFilters}
+                    />
+                  ) : (
+                    <ListState
+                      kind='empty'
+                      icon={<InboxIcon strokeWidth={1.8} />}
+                      {...REPORT_EMPTY_COPY[listParams.status]}
+                    />
+                  ))}
                 {totalPages > 1 && (
                   <Pagination className='border-t border-kd-border p-4'>
                     <PaginationContent>

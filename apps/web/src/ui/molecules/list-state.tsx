@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/ui/atoms/button';
@@ -19,10 +20,19 @@ const listStateCopy = {
   missing: { title: '페이지를 찾을 수 없습니다.', description: undefined, actionLabel: '목록으로' },
 } as const;
 
+/** 글자가 있는 상태에서 화면마다 바꿀 수 있는 값. 주지 않으면 기본 문구만 보이고 아이콘은 없다. */
+type ListStateCustomCopy = {
+  /** 제목 위 회색 원 안에 넣을 아이콘(24px, 화면 낭독기에서는 숨김). */
+  icon?: ReactNode;
+  title?: string;
+  description?: string;
+};
+
 type ListStateProps = { className?: string } & (
-  | { kind: 'loading' | 'empty' }
-  | { kind: 'no-results' | 'error' | 'forbidden' | 'not-found'; onAction: () => void }
-  | { kind: 'missing'; listPath: string }
+  | { kind: 'loading' }
+  | ({ kind: 'empty' } & ListStateCustomCopy)
+  | ({ kind: 'no-results' | 'error' | 'forbidden' | 'not-found'; onAction: () => void } & ListStateCustomCopy)
+  | ({ kind: 'missing'; listPath: string } & ListStateCustomCopy)
 );
 
 /**
@@ -35,6 +45,7 @@ type ListStateProps = { className?: string } & (
  * - not-found: '페이지를 찾을 수 없습니다.' + [홈으로 이동] (없는 주소)
  * - missing: '페이지를 찾을 수 없습니다.' + [목록으로] (상세 대상 없음, listPath로 이동)
  * 버튼이 있는 상태는 onAction으로 동작을 받는다. missing만 목록 주소(listPath)를 받는다.
+ * 화면마다 다른 아이콘·문구가 필요하면 icon·title·description을 준다(버튼 이름은 그대로).
  */
 function ListState(props: ListStateProps) {
   const { className, kind } = props;
@@ -55,10 +66,20 @@ function ListState(props: ListStateProps) {
   }
 
   const copy = listStateCopy[kind];
+  const title = props.title ?? copy.title;
+  const description = props.description ?? copy.description;
   return (
     <div data-slot='list-state' className={cn('flex flex-col items-center px-4 py-14 text-center', className)}>
-      <p className='text-kd-title-3 text-kd-foreground'>{copy.title}</p>
-      {copy.description && <p className='mt-1 text-kd-sub text-kd-foreground-muted'>{copy.description}</p>}
+      {props.icon && (
+        <div
+          aria-hidden
+          className='mb-2 flex size-13 items-center justify-center rounded-kd-full bg-kd-surface text-kd-foreground-muted [&_svg]:size-6'
+        >
+          {props.icon}
+        </div>
+      )}
+      <p className='text-kd-title-3 text-kd-foreground'>{title}</p>
+      {description && <p className='mt-1 text-kd-sub text-kd-foreground-muted'>{description}</p>}
       {'onAction' in props && copy.actionLabel && (
         <Button variant='outline' className='mt-4' onClick={props.onAction}>
           {copy.actionLabel}

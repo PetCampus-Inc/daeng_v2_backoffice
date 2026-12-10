@@ -14,6 +14,7 @@ import {
   REPORT_REASON_FILTERS,
   REPORT_REASONS_BY_CATEGORY,
   REPORT_REASONS_BY_TARGET_TYPE,
+  REPORT_SORTS,
   REPORT_TABS,
   REPORT_TARGET_TYPE_REQUEST_VALUES,
   REPORT_TARGET_TYPES,
@@ -36,8 +37,8 @@ const parseAsKeyword = createParser({
 });
 
 /**
- * 목록 탭·검색·필터·기간·페이지는 주소에 둔다. 상세에서 뒤로 오거나 새로고침해도 그대로 복원된다.
- * 처음 값은 주소에서 지운다.
+ * 목록 탭·검색·필터·기간·정렬·페이지는 주소에 둔다. 상세에서 뒤로 오거나 새로고침해도 그대로 복원되고,
+ * 상세도 같은 값으로 이전·다음 신고를 정한다. 처음 값은 주소에서 지운다.
  */
 const REPORT_LIST_SEARCH_PARAMS = {
   status: parseAsStringLiteral(REPORT_TABS).withDefault('received'),
@@ -47,6 +48,7 @@ const REPORT_LIST_SEARCH_PARAMS = {
   period: parseAsStringLiteral(REPORT_PERIODS).withDefault('all'),
   from: parseAsDateText.withDefault(''),
   to: parseAsDateText.withDefault(''),
+  sort: parseAsStringLiteral(REPORT_SORTS).withDefault('latest'),
   page: parseAsPage.withDefault(1),
 };
 
