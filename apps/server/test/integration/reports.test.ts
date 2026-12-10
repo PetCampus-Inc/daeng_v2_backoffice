@@ -135,7 +135,7 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
     });
   const addProfileCase = async (values: Record<string, unknown> = {}) => {
     const owner = await newUser();
-    const petId = await fixture.insert('pet', { user_id: owner.pk, profile_image: 'pet/a.jpg' });
+    const petId = await fixture.insert('pet', { user_id: owner.pk, name: '보리', profile_image: 'pet/a.jpg' });
     const exposureId = await fixture.insert('neighbor_exposure', { user_id: owner.pk, enabled: 1 });
     const caseId = await addCase({
       target_type: 'NEIGHBOR_PROFILE',
@@ -482,12 +482,15 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
           { reason: 'ADVERTISEMENT', count: 2 },
           { reason: 'OTHER', count: 1 },
         ],
+        modifiedAt: null,
+        isModifiedAfterReport: false,
         availableActions: ['DELETE_REVIEW', 'NO_ACTION'],
         pendingReportCount: 2,
         notifiableReporterCount: 1,
         result: null,
-        author: { name: writer.name, email: writer.email, reportedTargetCount: 2, actionTakenTargetCount: 1 },
+        author: { name: writer.name, email: writer.email, reportedTargetCount: 2 },
       });
+      expect(body.author).not.toHaveProperty('actionTakenTargetCount');
       expect(body.reports.map((report: { reporterName: string | null }) => report.reporterName)).toEqual([
         null,
         reporterA.name,
@@ -496,8 +499,78 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
       expect(body.reports[1]).toMatchObject({ id: reopened, detail: '욕설이 있어요', status: 'RECEIVED' });
       expect(body.histories).toMatchObject([
         { type: 'REOPENED', previousStatus: 'NO_ACTION', reporterName: reporterA.name },
-        { type: 'HANDLED', action: 'NO_ACTION', memo: '문제 없음', handler: { id: memberIds.operator } },
+        {
+          type: 'HANDLED',
+          action: 'NO_ACTION',
+          noActionReason: null,
+          memo: '문제 없음',
+          handler: { id: memberIds.operator },
+        },
       ]);
+    });
+
+    test('a review edited after every pending report only allows no action until it is reported again', async () => {
+      const target = await addReviewCase();
+      await addReviewReport(target, reporterA, 'OTHER', kst('2026-10-01 10:00:00'));
+      await fixture.update('kindergarten_app_review', target.reviewId, { updated_at: kst('2026-10-02 10:00:00') });
+      expect(await detail(target.caseId)).toMatchObject({
+        targetState: 'VISIBLE',
+        modifiedAt: '2026-10-02T01:00:00.000Z',
+        isModifiedAfterReport: true,
+        availableActions: ['NO_ACTION'],
+      });
+
+      await addReviewReport(target, reporterB, 'OTHER', kst('2026-10-03 10:00:00'));
+      expect(await detail(target.caseId)).toMatchObject({
+        modifiedAt: '2026-10-02T01:00:00.000Z',
+        isModifiedAfterReport: false,
+        availableActions: ['DELETE_REVIEW', 'NO_ACTION'],
+      });
+    });
+
+    test('a profile whose name or photo changed after every pending report only allows no action', async () => {
+      const { caseId, petId } = await addProfileCase();
+      await fixture.update('pet', petId, { name: '보리보리', name_image_changed_at: kst('2026-10-02 10:00:00') });
+      expect(await detail(caseId)).toMatchObject({
+        modifiedAt: '2026-10-02T01:00:00.000Z',
+        isModifiedAfterReport: true,
+        availableActions: ['NO_ACTION'],
+      });
+
+      await fixture.update('pet', petId, { name: 'Bori' });
+      await addNeighborReport(caseId, 'PROFILE', reporterA, 'PROFILE_AD', {
+        snapshot_pet_name: 'bori',
+        snapshot_pet_image: 'pet/a.jpg',
+        created_at: kst('2026-10-03 10:00:00'),
+      });
+      expect((await detail(caseId)).isModifiedAfterReport).toBe(true);
+      await fixture.update('pet', petId, { name: 'bori' });
+      expect((await detail(caseId)).isModifiedAfterReport).toBe(false);
+
+      await fixture.update('pet', petId, { name: '보리보리' });
+      await addNeighborReport(caseId, 'PROFILE', reporterB, 'PROFILE_AD', {
+        snapshot_pet_name: '보리보리',
+        snapshot_pet_image: 'pet/a.jpg',
+        created_at: kst('2026-10-03 10:00:00'),
+      });
+      expect(await detail(caseId)).toMatchObject({
+        isModifiedAfterReport: false,
+        availableActions: ['REMOVE_PHOTO', 'HIDE_PROFILE', 'NO_ACTION'],
+      });
+    });
+
+    test('handled history and result keep why no action was taken', async () => {
+      const target = await addReviewCase({ status: 'NO_ACTION' });
+      const historyId = await addHandled(target.caseId, 'NO_ACTION', kst('2026-10-02 10:00:00'), {
+        no_action_reason: 'MODIFIED_AFTER_REPORT',
+      });
+      await addReviewReport(target, reporterA, 'OTHER', kst('2026-10-01 10:00:00'), {
+        status: 'NO_ACTION',
+        handled_history_id: historyId,
+      });
+      const body = await detail(target.caseId);
+      expect(body.histories).toMatchObject([{ type: 'HANDLED', noActionReason: 'MODIFIED_AFTER_REPORT' }]);
+      expect(body.result).toMatchObject({ action: 'NO_ACTION', noActionReason: 'MODIFIED_AFTER_REPORT' });
     });
 
     test('a handled review shows the last result and no actions', async () => {
@@ -556,7 +629,7 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
       });
       for (const photo of ['pet/b.jpg', '']) {
         await fixture.update('pet', petId, { profile_image: photo });
-        expect((await detail(caseId)).availableActions).toEqual(['HIDE_PROFILE', 'NO_ACTION']);
+        expect(await detail(caseId)).toMatchObject({ isModifiedAfterReport: true, availableActions: ['NO_ACTION'] });
       }
       await fixture.update('neighbor_exposure', exposureId, { enabled: 0 });
       expect(await detail(caseId)).toMatchObject({
