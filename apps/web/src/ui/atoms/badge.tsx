@@ -25,7 +25,8 @@ const badgeVariants = cva(
 );
 
 /**
- * design.md 3.4 상태 배지. 상태에만 쓰고, 글자가 상태를 말한다(앞에 기호를 붙이지 않는다).
+ * design.md 3.4 상태 배지 모양의 알약. 상태 말고도 짧은 구분 표시(회원 유형·신고 대상 유형 칩, 운영 DB 표시 등)에 쓰고,
+ * 글자가 뜻을 말한다(앞에 기호를 붙이지 않는다).
  * variant로 색(default 회색·success·warning·info)을 고른다. 빨강은 1단계 상태에 쓰지 않아 두지 않았다.
  */
 function Badge({

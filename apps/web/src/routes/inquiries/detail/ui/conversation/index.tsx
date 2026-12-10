@@ -1,11 +1,11 @@
 import { ImageOffIcon } from 'lucide-react';
 import { useState } from 'react';
+import { ImageViewerDialog } from '@/ui/molecules/image-viewer-dialog';
 import { cn } from '@/util/cn';
 import { formatDate } from '@/util/date-format';
 import { getDisplayUserName } from '@/util/display-user-name';
 import type { InquiryImage } from '../../../type';
 import type { InquiryMessage } from '../../../type/inquiry-ui';
-import { ImageViewerDialog } from './ui/image-viewer-dialog';
 
 /** 썸네일 하나(96×72). 누르면 크게 보기(갤러리) 창이 열린다. 못 불러오면 그 자리에 회색 칸 + 깨진 이미지 아이콘을 둔다. */
 function InquiryImageThumbnail({
