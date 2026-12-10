@@ -203,7 +203,7 @@ export default function ReportsRoute() {
               )}
               {data !== undefined && (
                 <p role='status' className='ml-auto text-kd-sub text-kd-foreground-muted tabular-nums'>
-                  {isTransitioning ? '조회 중…' : `총 ${formatCount(data.totalItems)}건`}
+                  총 {formatCount(data.totalItems)}건
                 </p>
               )}
             </div>
