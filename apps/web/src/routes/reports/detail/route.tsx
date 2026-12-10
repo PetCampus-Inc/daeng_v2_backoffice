@@ -140,13 +140,14 @@ function ReportDetailContent({ id }: { id: number }) {
           </Button>
         </div>
       </div>
-      <div className='flex flex-wrap items-center gap-3'>
-        <h1 ref={headingRef} tabIndex={-1} className='min-w-0 text-kd-title-1 outline-none [overflow-wrap:anywhere]'>
-          {title}
-        </h1>
+      {/* 제목은 한 줄을 다 쓰고, 그 아래 줄에 상태 배지와 대상 현재 상태를 나란히 둔다(Figma). */}
+      <h1 ref={headingRef} tabIndex={-1} className='min-w-0 text-kd-title-1 outline-none [overflow-wrap:anywhere]'>
+        {title}
+      </h1>
+      <div className='mt-2 flex flex-wrap items-center gap-2'>
         <ReportStatusBadge status={report.status} />
+        <p className='text-kd-body text-kd-foreground-muted'>{formatTargetState(report)}</p>
       </div>
-      <p className='mt-2 text-kd-body text-kd-foreground-muted'>{formatTargetState(report)}</p>
       {/* 상세 2열: 왼쪽 1fr + 오른쪽 320(design.md 2장). 1199px 이하 한 열 */}
       <div className='mt-6 grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6 max-[1199px]:grid-cols-1'>
         <div className='flex min-w-0 flex-col gap-6'>

@@ -68,5 +68,12 @@ export const REPORT_NO_ACTION_REASON_LABELS: Record<NonNullable<ReportHandledHis
 /** 조치 메모 최대 글자 수(명세 `HandleReportRequest.memo`). */
 export const REPORT_MEMO_MAX_LENGTH = 500;
 
+/** 결과 알림을 보내는 방식. 명세에 필드가 없는 고정 알림 정책이라 상수로 둔다. */
+export const REPORT_RESULT_NOTIFICATION_CHANNEL = '알림함, 푸시 없음';
+
+/** 처리 결과 카드 아래 안내. 1차에는 처리를 되돌리는 기능이 없다. */
+export const REPORT_RESULT_UNDO_NOTICE =
+  '처리를 되돌리는 기능은 1차에 없어요. 잘못 처리했다면 개발팀에 복구를 요청해 주세요.';
+
 /** 탈퇴한 사용자(이름이 `null`) 자리에 쓰는 글자. */
 export const WITHDRAWN_USER_LABEL = '탈퇴한 사용자';

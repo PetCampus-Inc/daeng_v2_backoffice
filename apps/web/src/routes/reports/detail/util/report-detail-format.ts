@@ -1,5 +1,6 @@
+import { formatCount } from '@/util/count-format';
 import { formatProfileName } from '@/util/profile';
-import type { ReportDetail, ReportHandledHistory, ReportReopenedHistory } from '../../type';
+import type { ReportDetail, ReportHandledHistory, ReportReopenedHistory, ReportResult } from '../../type';
 import { ReportAction } from '../../type/report-action';
 import { ReportHandledHistoryType } from '../../type/report-handled-history-type';
 import { ReportProfileSnapshotPetGender } from '../../type/report-profile-snapshot-pet-gender';
@@ -13,6 +14,7 @@ import {
   REPORT_NO_ACTION_REASON_LABELS,
   REPORT_TARGET_ID_PREFIXES,
   REPORT_TARGET_SHORT_LABELS,
+  REPORT_RESULT_NOTIFICATION_CHANNEL,
   REPORT_TARGET_STATE_LABELS,
   WITHDRAWN_USER_LABEL,
 } from '../type/report-detail-ui';
@@ -74,14 +76,32 @@ export function formatActionResult({
 }
 
 /**
- * 처리 이력 한 줄의 제목·설명. 처리는 `처리자 · 직무 · 조치`와 메모,
+ * 처리 결과 카드의 결과 알림 `신고자 2명 · 작성자 1명 (알림함, 푸시 없음)`.
+ * 프로필은 작성자 대신 보호자, 작성자 알림을 안 보냈으면 신고자만, 아무에게도 안 보냈으면 '보내지 않음'.
+ */
+export function formatResultNotification(
+  { notifiedReporterCount, isAuthorNotified }: Pick<ReportResult, 'notifiedReporterCount' | 'isAuthorNotified'>,
+  targetType: ReportTargetType
+) {
+  const authorLabel = targetType === ReportTargetType.NEIGHBOR_PROFILE ? '보호자' : '작성자';
+  const recipients = [
+    notifiedReporterCount > 0 && `신고자 ${formatCount(notifiedReporterCount)}명`,
+    isAuthorNotified && `${authorLabel} 1명`,
+  ].filter(Boolean);
+  if (recipients.length === 0) return '보내지 않음';
+  return `${recipients.join(' · ')} (${REPORT_RESULT_NOTIFICATION_CHANNEL})`;
+}
+
+/**
+ * 처리 이력 한 줄의 제목·설명. 처리는 `처리자 · 직무 · 조치`와 그 처리의 조치 메모를 쓴다.
+ * 처리 결과 카드는 마지막 처리만 보여 주므로, 여러 번 처리한 신고의 이전 메모는 여기서만 볼 수 있다.
  * 다시 접수는 `조치 없음 → 접수`처럼 상태 변화와 새로 신고한 사람을 쓴다.
  */
 export function formatHistory(history: ReportHandledHistory | ReportReopenedHistory) {
   if (history.type === ReportHandledHistoryType.HANDLED) {
     return {
       title: `${formatProfileName(history.handler)} · ${formatActionResult(history)}`,
-      description: history.memo ? `메모: ${history.memo}` : null,
+      description: history.memo ? `조치 메모: ${history.memo}` : null,
     };
   }
   const reporter = history.reporterName ? `${history.reporterName}님` : WITHDRAWN_USER_LABEL;
