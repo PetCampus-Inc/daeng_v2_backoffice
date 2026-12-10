@@ -1,6 +1,7 @@
 import { ImageIcon, ImageOffIcon, StarIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/atoms/card';
+import { ImageViewerDialog, type ImageViewerImage } from '@/ui/molecules/image-viewer-dialog';
 import { cn } from '@/util/cn';
 import { formatDate } from '@/util/date-format';
 import type {
@@ -18,9 +19,9 @@ import { formatPetBreedGender, formatPetName, formatUserName } from '../util/rep
 /** 리뷰 별점 최대값(명세 `ReportReviewSnapshot.rating`). */
 const MAX_RATING = 5;
 
-/** 작성자의 유치원 이용 상태(명세 `ReportReviewSnapshot.isCurrentlyAttending`). 이력이 없으면 쓰지 않는다. */
-const formatAttending = (isCurrentlyAttending: boolean | null) =>
-  isCurrentlyAttending === null ? null : isCurrentlyAttending ? '다니는 중' : '다녔음';
+/** 사진을 눌러 크게 보기 창을 여는 버튼 모양(돋보기 커서·초점 테두리). 문의 대화 썸네일 버튼과 같다. */
+const ZOOM_BUTTON_CLASS_NAME =
+  'block shrink-0 cursor-zoom-in outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kd-primary focus-visible:outline-solid';
 
 /** 별 5개 중 별점만큼 주황. 화면 낭독기에는 `별점 2점`으로 읽힌다. */
 function Rating({ rating }: { rating: number }) {
@@ -45,8 +46,12 @@ function Rating({ rating }: { rating: number }) {
   );
 }
 
-/** 리뷰 사진 하나(104×104). 작성자가 지워 열리지 않으면 그 자리에 '불러오지 못했어요'를 둔다. */
-function ReviewPhoto({ url, index }: { url: string; index: number }) {
+/**
+ * 리뷰 사진 하나(104×104). 누르면 크게 보기 창에서 같은 리뷰의 사진을 이어서 넘겨 본다.
+ * 작성자가 지워 열리지 않으면 그 자리에 '불러오지 못했어요'를 두고 누를 수 없게 한다.
+ */
+function ReviewPhoto({ images, index }: { images: ImageViewerImage[]; index: number }) {
+  const { url, fileName } = images[index];
   const [hasError, setHasError] = useState(false);
   if (hasError) {
     return (
@@ -58,19 +63,27 @@ function ReviewPhoto({ url, index }: { url: string; index: number }) {
   }
   return (
     <li>
-      <img
-        src={url}
-        alt={`리뷰 사진 ${index + 1}`}
-        className='size-26 rounded-kd-2 border border-kd-border object-cover'
-        onError={() => setHasError(true)}
-      />
+      <ImageViewerDialog images={images} index={index}>
+        <button
+          type='button'
+          aria-label={`${fileName} 크게 보기`}
+          className={cn(ZOOM_BUTTON_CLASS_NAME, 'rounded-kd-2')}
+        >
+          <img
+            src={url}
+            alt={fileName}
+            className='block size-26 rounded-kd-2 border border-kd-border object-cover'
+            onError={() => setHasError(true)}
+          />
+        </button>
+      </ImageViewerDialog>
     </li>
   );
 }
 
 /** 첫 신고 당시의 리뷰: 유치원 이름·별점, 작성일, 본문, 사진. */
 function ReviewSnapshot({ snapshot }: { snapshot: ReportReviewSnapshot }) {
-  const attending = formatAttending(snapshot.isCurrentlyAttending);
+  const images = snapshot.imageUrls.map((url, index) => ({ id: url, url, fileName: `리뷰 사진 ${index + 1}` }));
   return (
     <>
       <div className='flex flex-col gap-2'>
@@ -78,17 +91,14 @@ function ReviewSnapshot({ snapshot }: { snapshot: ReportReviewSnapshot }) {
           <p className='text-kd-title-3 [overflow-wrap:anywhere]'>{snapshot.schoolName}</p>
           <Rating rating={snapshot.rating} />
         </div>
-        <p className='text-kd-sub text-kd-foreground-muted tabular-nums'>
-          리뷰 작성 {formatDate(snapshot.writtenAt)}
-          {attending && ` · ${attending}`}
-        </p>
+        <p className='text-kd-sub text-kd-foreground-muted tabular-nums'>리뷰 작성 {formatDate(snapshot.writtenAt)}</p>
       </div>
       <div className='flex flex-col gap-3'>
         <p className='text-kd-body whitespace-pre-wrap [overflow-wrap:anywhere]'>{snapshot.content}</p>
-        {snapshot.imageUrls.length > 0 && (
+        {images.length > 0 && (
           <ul aria-label='리뷰 사진' className='flex flex-wrap gap-2'>
-            {snapshot.imageUrls.map((url, index) => (
-              <ReviewPhoto key={url} url={url} index={index} />
+            {images.map((image, index) => (
+              <ReviewPhoto key={image.id} images={images} index={index} />
             ))}
           </ul>
         )}
@@ -97,7 +107,10 @@ function ReviewSnapshot({ snapshot }: { snapshot: ReportReviewSnapshot }) {
   );
 }
 
-/** 강아지 사진. 사진이 없었거나 열리지 않으면 회색 동그라미에 그림 아이콘을 둔다. */
+/**
+ * 강아지 사진. 누르면 크게 보기 창이 열린다.
+ * 사진이 없었거나 열리지 않으면 회색 동그라미에 그림 아이콘을 두고 누를 수 없게 한다.
+ */
 function PetPhoto({ url, petName, className }: { url: string | null; petName: string; className: string }) {
   const [hasError, setHasError] = useState(false);
   if (!url || hasError) {
@@ -111,13 +124,22 @@ function PetPhoto({ url, petName, className }: { url: string | null; petName: st
       </span>
     );
   }
+  const fileName = `${petName} 사진`;
   return (
-    <img
-      src={url}
-      alt={`${petName} 사진`}
-      className={cn('shrink-0 rounded-kd-full object-cover', className)}
-      onError={() => setHasError(true)}
-    />
+    <ImageViewerDialog images={[{ id: url, url, fileName }]} index={0}>
+      <button
+        type='button'
+        aria-label={`${fileName} 크게 보기`}
+        className={cn(ZOOM_BUTTON_CLASS_NAME, 'rounded-kd-full')}
+      >
+        <img
+          src={url}
+          alt={fileName}
+          className={cn('block rounded-kd-full object-cover', className)}
+          onError={() => setHasError(true)}
+        />
+      </button>
+    </ImageViewerDialog>
   );
 }
 
@@ -199,13 +221,14 @@ export function ReportedContent({ report }: { report: ReportDetail }) {
   const { snapshot } = report;
   return (
     <Card>
-      <CardHeader>
+      {/* 신고 상세 카드는 제목 아래 구분선 없이 제목과 내용 사이를 띄운다(Figma). */}
+      <CardHeader className='border-b-0 pt-6 pb-0'>
         <CardTitle>신고된 내용</CardTitle>
         <p className='text-kd-caption text-kd-foreground-muted tabular-nums'>
           {report.modifiedAt ? `${formatDate(report.modifiedAt)} 수정됨` : '첫 신고 당시 내용이에요'}
         </p>
       </CardHeader>
-      <CardContent className='flex flex-col gap-5'>
+      <CardContent className='flex flex-col gap-5 pt-5'>
         {snapshot.type === ReportTargetType.REVIEW && <ReviewSnapshot snapshot={snapshot} />}
         {snapshot.type === ReportTargetType.NEIGHBOR_BUBBLE && (
           <BubbleSnapshot

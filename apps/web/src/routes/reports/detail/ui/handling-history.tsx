@@ -10,10 +10,11 @@ import { formatHistory } from '../util/report-detail-format';
 export function HandlingHistory({ histories }: { histories: ReportDetail['histories'] }) {
   return (
     <Card>
-      <CardHeader>
+      {/* 신고 상세 카드는 제목 아래 구분선 없이 제목과 내용 사이를 띄운다(Figma). */}
+      <CardHeader className='border-b-0 pt-6 pb-0'>
         <CardTitle>처리 이력</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className='pt-4'>
         {histories.length === 0 ? (
           <p className='text-kd-body text-kd-foreground-muted'>아직 처리 이력이 없어요.</p>
         ) : (

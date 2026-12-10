@@ -23,10 +23,11 @@ export function ReportEntries({ report }: { report: ReportDetail }) {
 
   return (
     <Card>
-      <CardHeader>
+      {/* 신고 상세 카드는 제목 아래 구분선 없이 제목과 내용 사이를 띄운다(Figma). */}
+      <CardHeader className='border-b-0 pt-6 pb-0'>
         <CardTitle>전체 신고 {formatCount(report.reports.length)}건</CardTitle>
       </CardHeader>
-      <CardContent className='flex flex-col gap-4'>
+      <CardContent className='flex flex-col gap-4 pt-4'>
         {report.reasonCounts.length > 1 && (
           <ul aria-label='사유별 건수' className='flex flex-wrap gap-2'>
             {report.reasonCounts.map(({ reason, count }) => (

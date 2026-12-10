@@ -11,6 +11,7 @@ import { RadioGroup, RadioGroupItem } from '@/ui/atoms/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/atoms/select';
 import { showErrorToast, showSuccessToast } from '@/ui/atoms/sonner';
 import { Textarea } from '@/ui/atoms/textarea';
+import { ConfirmDialog } from '@/ui/molecules/confirm-dialog';
 import { countCharacters } from '@/util/profile';
 import { reportDetailQueryOptions, useHandleReport } from '../../api/report-query';
 import type { ReportDetail } from '../../type';
@@ -51,16 +52,18 @@ export function HandleReportForm({ report }: { report: ReportDetail }) {
   );
   const [memo, setMemo] = useState('');
   const [hasActionError, setHasActionError] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const submitPendingRef = useRef(false);
   const actionGroupRef = useRef<HTMLDivElement>(null);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
   const memoLengthError = getMemoLengthError(memo);
   const isNoAction = action === ReportAction.NO_ACTION;
   const isPending = handleMutation.isPending;
   // 쓰던 메모가 있으면 화면 이동 전에 앱 이탈 확인창을 거친다.
   useLeaveGuard({ isDirty: memo !== '', description: '저장하지 않은 메모를 버립니다.', discard: () => setMemo('') });
 
-  /** 처리 결과를 보낸다. 그 사이 다른 팀원이 처리했거나 조치를 고를 수 없게 됐으면 최신 상태를 다시 읽는다. */
-  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+  /** 입력을 확인한 뒤 바로 보내지 않고 확인창을 연다. */
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitPendingRef.current || memoLengthError) return;
     if (!action) {
@@ -69,6 +72,12 @@ export function HandleReportForm({ report }: { report: ReportDetail }) {
       actionGroupRef.current?.querySelector<HTMLButtonElement>('[role=radio]:not(:disabled)')?.focus();
       return;
     }
+    setIsConfirmOpen(true);
+  };
+
+  /** 처리 결과를 보낸다. 그 사이 다른 팀원이 처리했거나 조치를 고를 수 없게 됐으면 최신 상태를 다시 읽는다. */
+  const handleConfirmReport = async () => {
+    if (submitPendingRef.current || !action) return;
     submitPendingRef.current = true;
     try {
       await handleMutation.mutateAsync({
@@ -104,10 +113,11 @@ export function HandleReportForm({ report }: { report: ReportDetail }) {
 
   return (
     <Card>
-      <CardHeader>
+      {/* 신고 상세 카드는 제목 아래 구분선 없이 제목과 내용 사이를 띄운다(Figma). */}
+      <CardHeader className='border-b-0 pt-6 pb-0'>
         <CardTitle>처리하기</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className='pt-5'>
         <form aria-busy={isPending} onSubmit={handleSubmit} noValidate className='flex flex-col gap-5'>
           <FieldGroup>
             <Field invalid={hasActionError}>
@@ -186,10 +196,27 @@ export function HandleReportForm({ report }: { report: ReportDetail }) {
           <p className='rounded-kd-3 bg-kd-surface px-4 py-3 text-kd-sub text-kd-foreground-muted'>
             {formatHandleNotice(report, action)}
           </p>
-          <Button type='submit' disabled={isPending || !!memoLengthError} className='w-full'>
+          <Button ref={submitButtonRef} type='submit' disabled={isPending || !!memoLengthError} className='w-full'>
             {isPending ? '처리 중…' : '처리하기'}
           </Button>
         </form>
+        <ConfirmDialog
+          open={isConfirmOpen}
+          onOpenChange={setIsConfirmOpen}
+          title='신고를 처리할까요?'
+          description={
+            action &&
+            `'${REPORT_ACTION_LABELS[action]}' 조치를 접수 중인 신고 ${report.pendingReportCount}건에 모두 적용해요.`
+          }
+          cancelLabel='취소'
+          // 확인창은 버튼이 직접 연 창이 아니라서, 닫히면 초점을 처리하기 버튼으로 직접 돌려놓는다.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            submitButtonRef.current?.focus();
+          }}
+          confirmLabel='처리하기'
+          onConfirm={() => void handleConfirmReport()}
+        />
       </CardContent>
     </Card>
   );

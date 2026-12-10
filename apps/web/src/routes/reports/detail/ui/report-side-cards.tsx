@@ -31,10 +31,11 @@ export function ReportResultCard({ result, targetType }: { result: ReportResult;
   ].filter(Boolean);
   return (
     <Card>
-      <CardHeader>
+      {/* 신고 상세 카드는 제목 아래 구분선 없이 제목과 내용 사이를 띄운다(Figma). */}
+      <CardHeader className='border-b-0 pt-6 pb-0'>
         <CardTitle>처리 결과</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className='pt-5'>
         <dl className='flex flex-col gap-4'>
           <InfoItem label='조치'>{formatActionResult(result)}</InfoItem>
           {result.violationReason && (
@@ -71,10 +72,10 @@ export function ReportAuthorCard({
 }) {
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className='border-b-0 pt-6 pb-0'>
         <CardTitle>{REPORT_AUTHOR_CARD_TITLES[targetType]}</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className='pt-4'>
         {author ? (
           <dl className='flex flex-col gap-4'>
             <InfoItem label='사용자'>
