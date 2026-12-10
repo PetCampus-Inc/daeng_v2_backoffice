@@ -8,6 +8,7 @@ import { ReportTargetState } from '../../type/report-target-state';
 import { ReportTargetType } from '../../type/report-target-type';
 import { REPORT_STATUS_LABELS, REPORT_TARGET_TYPE_LABELS } from '../../type/report-ui';
 import {
+  REPORT_ACTION_CONFIRM_DESCRIPTIONS,
   REPORT_ACTION_DESCRIPTIONS,
   REPORT_ACTION_LABELS,
   REPORT_ACTIONS_BY_TARGET_TYPE,
@@ -180,4 +181,42 @@ export function formatHandleNotice(
   return report.targetType === ReportTargetType.NEIGHBOR_PROFILE
     ? `${base} 보호자에게도 조치 내용과 위반 사유를 알려요.`
     : `${base} 작성자에게도 삭제 사실과 위반 사유를 알려요.`;
+}
+
+/**
+ * 처리 확인창 설명(조치별). 보호자·강아지 이름은 신고 상세의 작성자·프로필 스냅샷에서 가져오고,
+ * 탈퇴 등으로 이름이 없으면 '보호자'·'강아지'처럼 이름 없는 문장으로 쓴다.
+ */
+export function formatActionConfirmDescription(
+  report: Pick<ReportDetail, 'targetType' | 'author' | 'snapshot'>,
+  action: ReportAction
+) {
+  if (action === ReportAction.NO_ACTION) return `${NO_ACTION_TARGET_SUBJECTS[report.targetType]} 그대로 보여요.`;
+  if (action === ReportAction.HIDE_PROFILE) {
+    const owner = report.author?.name ? `${report.author.name}님의 프로필` : '보호자 프로필';
+    return `${owner} 전체가 모든 사용자에게 안 보여요. 대표 강아지를 바꿔도 다시 보이지 않아요.`;
+  }
+  if (action === ReportAction.REMOVE_PHOTO) {
+    const petName = report.snapshot.type === ReportTargetType.NEIGHBOR_PROFILE ? report.snapshot.petName : null;
+    const photo = petName ? `${petName}의 프로필 사진` : '강아지 프로필 사진';
+    return `${photo}이 기본 이미지로 바뀌어요. 이름은 그대로예요.`;
+  }
+  return REPORT_ACTION_CONFIRM_DESCRIPTIONS[action] ?? '';
+}
+
+/**
+ * 처리 확인창의 결과 알림. 처리 전이라 알림 받을 신고자 수를 쓰고,
+ * 작성자(프로필은 보호자)는 조치 없음이 아니고 탈퇴하지 않았을 때만 센다(`formatHandleNotice`와 같은 규칙).
+ */
+export function formatPendingNotification(
+  report: Pick<ReportDetail, 'targetType' | 'notifiableReporterCount' | 'author'>,
+  action: ReportAction
+) {
+  return formatResultNotification(
+    {
+      notifiedReporterCount: report.notifiableReporterCount,
+      isAuthorNotified: action !== ReportAction.NO_ACTION && !!report.author,
+    },
+    report.targetType
+  );
 }

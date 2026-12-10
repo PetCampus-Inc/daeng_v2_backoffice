@@ -52,6 +52,33 @@ export const REPORT_ACTION_DESCRIPTIONS: Record<Exclude<ReportAction, 'NO_ACTION
     '보호자 프로필이 모든 멍이웃 사용자에게 안 보여요. 대표 강아지를 바꿔도 다시 보이지 않아요',
 };
 
+/** 처리 확인창 제목(조치별). */
+export const REPORT_ACTION_CONFIRM_TITLES: Record<ReportAction, string> = {
+  [ReportAction.DELETE_REVIEW]: '리뷰를 삭제할까요?',
+  [ReportAction.DELETE_BUBBLE]: '말풍선을 삭제할까요?',
+  [ReportAction.HIDE_PROFILE]: '보호자 프로필을 숨길까요?',
+  [ReportAction.REMOVE_PHOTO]: '프로필 사진을 내릴까요?',
+  [ReportAction.NO_ACTION]: '조치 없음으로 처리할까요?',
+};
+
+/** 처리 확인창의 확인 버튼 글자(조치별). */
+export const REPORT_ACTION_CONFIRM_LABELS: Record<ReportAction, string> = {
+  [ReportAction.DELETE_REVIEW]: '리뷰 삭제하기',
+  [ReportAction.DELETE_BUBBLE]: '말풍선 삭제하기',
+  [ReportAction.HIDE_PROFILE]: '프로필 숨기기',
+  [ReportAction.REMOVE_PHOTO]: '사진 내리기',
+  [ReportAction.NO_ACTION]: '조치 없음으로 처리',
+};
+
+/** 이름이 들어가지 않는 조치의 확인창 설명. 나머지 조치는 이름·대상 유형을 넣어 따로 만든다. */
+export const REPORT_ACTION_CONFIRM_DESCRIPTIONS: Partial<Record<ReportAction, string>> = {
+  [ReportAction.DELETE_REVIEW]: '삭제하면 유치원 상세에서 바로 빠지고 리뷰 수·평균 별점이 다시 계산돼요.',
+  [ReportAction.DELETE_BUBBLE]: '삭제하면 멍이웃 지도에서 바로 사라져요.',
+};
+
+/** 처리 확인창 아래 경고. 1차에는 처리를 되돌리는 기능이 없다. */
+export const REPORT_HANDLE_IRREVERSIBLE_WARNING = '처리하면 되돌릴 수 없어요.';
+
 /** 대상 유형마다 처리하기 카드에 보여 줄 조치(명세 `ReportAction`). 위에서부터 이 순서로 보인다. */
 export const REPORT_ACTIONS_BY_TARGET_TYPE: Record<ReportTargetType, readonly ReportAction[]> = {
   [ReportTargetType.REVIEW]: [ReportAction.DELETE_REVIEW, ReportAction.NO_ACTION],

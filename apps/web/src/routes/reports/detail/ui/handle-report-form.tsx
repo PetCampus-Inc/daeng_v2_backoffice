@@ -19,8 +19,19 @@ import { ReportAction } from '../../type/report-action';
 import { ReportConflictErrorCode } from '../../type/report-conflict-error-code';
 import type { ReportReason } from '../../type/report-reason';
 import { REPORT_REASON_LABELS, REPORT_REASONS_BY_TARGET_TYPE } from '../../type/report-ui';
-import { REPORT_ACTION_LABELS, REPORT_MEMO_MAX_LENGTH } from '../type/report-detail-ui';
-import { formatHandleNotice, getActionOptions } from '../util/report-detail-format';
+import {
+  REPORT_ACTION_CONFIRM_LABELS,
+  REPORT_ACTION_CONFIRM_TITLES,
+  REPORT_ACTION_LABELS,
+  REPORT_MEMO_MAX_LENGTH,
+} from '../type/report-detail-ui';
+import {
+  formatActionConfirmDescription,
+  formatHandleNotice,
+  formatPendingNotification,
+  getActionOptions,
+} from '../util/report-detail-format';
+import { HandleConfirmSummary } from './handle-confirm-summary';
 
 /** 서버가 준 거부 사유 코드를 읽는다. */
 const getReportErrorCode = (error: unknown) =>
@@ -200,23 +211,28 @@ export function HandleReportForm({ report }: { report: ReportDetail }) {
             {isPending ? '처리 중…' : '처리하기'}
           </Button>
         </form>
+        {/* 조치마다 제목·설명·확인 버튼이 다르다(Figma 조치별 확인 모달). */}
         <ConfirmDialog
           open={isConfirmOpen}
           onOpenChange={setIsConfirmOpen}
-          title='신고를 처리할까요?'
-          description={
-            action &&
-            `'${REPORT_ACTION_LABELS[action]}' 조치를 접수 중인 신고 ${report.pendingReportCount}건에 모두 적용해요.`
-          }
+          title={action ? REPORT_ACTION_CONFIRM_TITLES[action] : ''}
+          description={action && formatActionConfirmDescription(report, action)}
           cancelLabel='취소'
           // 확인창은 버튼이 직접 연 창이 아니라서, 닫히면 초점을 처리하기 버튼으로 직접 돌려놓는다.
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             submitButtonRef.current?.focus();
           }}
-          confirmLabel='처리하기'
+          confirmLabel={action ? REPORT_ACTION_CONFIRM_LABELS[action] : ''}
           onConfirm={() => void handleConfirmReport()}
-        />
+        >
+          {action && (
+            <HandleConfirmSummary
+              violationReason={isNoAction ? null : REPORT_REASON_LABELS[violationReason]}
+              notification={formatPendingNotification(report, action)}
+            />
+          )}
+        </ConfirmDialog>
       </CardContent>
     </Card>
   );

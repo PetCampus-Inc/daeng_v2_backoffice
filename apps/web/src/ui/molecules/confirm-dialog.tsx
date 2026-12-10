@@ -24,8 +24,11 @@ type ConfirmDialogProps = Pick<ComponentProps<typeof AlertDialogContent>, 'onOpe
   closeOnConfirm?: boolean;
   areButtonsDisabled?: boolean;
   status?: string;
+  /** 제목·설명과 버튼 사이에 넣을 내용. 예: 처리 요약, 경고 문장. */
+  children?: ReactNode;
 };
 
+/** 제목·설명과 버튼 1~2개로 이루어진 확인창. 필요하면 버튼 위에 `children`을 덧붙인다. */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -40,6 +43,7 @@ export function ConfirmDialog({
   closeOnConfirm = true,
   areButtonsDisabled = false,
   status,
+  children,
 }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -48,6 +52,7 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription className='[overflow-wrap:anywhere]'>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {status && <p role='status'>{status}</p>}
         <AlertDialogFooter>
           {cancelLabel && <AlertDialogCancel disabled={areButtonsDisabled}>{cancelLabel}</AlertDialogCancel>}
