@@ -10,8 +10,7 @@ import {
   type ReportListRequest,
 } from '../type/report-ui';
 import { toPeriodRange } from '../util/report-period';
-// API 연결 전까지 가짜 조회·처리 함수를 쓴다. 연결할 때는 './use-reports'에서 같은 이름으로 가져온다.
-import { getAdjacentReports, getReport, getReportCounts, handleReport, listReports } from './report-mock';
+import { getAdjacentReports, getReport, getReportCounts, handleReport, listReports } from './use-reports';
 
 /** 신고 목록 한 페이지 건수. 다른 목록과 같다. */
 export const REPORT_PAGE_SIZE = 20;
@@ -47,7 +46,7 @@ export const toReportListRequest = (params: ReportListParams, page: number): Rep
 export const reportListQueryOptions = (email: string, request: ReportListRequest) =>
   queryOptions({
     queryKey: ['/reports', request, email],
-    queryFn: () => listReports(request),
+    queryFn: ({ signal }) => listReports(request, undefined, signal),
     meta: { errorToast: { id: 'reports-list-error', message: '목록 조회에 실패했습니다.' } },
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey.at(-1) === email ? previousData : undefined,
@@ -57,7 +56,7 @@ export const reportListQueryOptions = (email: string, request: ReportListRequest
 export const reportCountsQueryOptions = () =>
   queryOptions({
     queryKey: ['/reports/counts'],
-    queryFn: () => getReportCounts(),
+    queryFn: ({ signal }) => getReportCounts(undefined, signal),
   });
 
 /**
@@ -67,7 +66,7 @@ export const reportCountsQueryOptions = () =>
 export const reportDetailQueryOptions = (email: string, id: number) =>
   queryOptions({
     queryKey: [`/reports/${id}`, email],
-    queryFn: () => getReport(id),
+    queryFn: ({ signal }) => getReport(id, undefined, signal),
     retry: false,
   });
 
@@ -75,7 +74,7 @@ export const reportDetailQueryOptions = (email: string, id: number) =>
 export const reportAdjacentQueryOptions = (email: string, id: number, request: ReportFilterRequest) =>
   queryOptions({
     queryKey: [`/reports/${id}/adjacent`, request, email],
-    queryFn: () => getAdjacentReports(id, request),
+    queryFn: ({ signal }) => getAdjacentReports(id, request, undefined, signal),
   });
 
 /**
