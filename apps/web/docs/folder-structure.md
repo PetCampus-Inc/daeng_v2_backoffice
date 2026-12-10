@@ -5,7 +5,7 @@ version: 0.1.0
 
 created: 2026-10-21
 
-updated: 2026-10-21
+updated: 2026-12-10
 
 author: 윤정
 ---
@@ -88,6 +88,10 @@ src/
 - **한 컴포넌트 안 하위끼리만 공유** → 그 컴포넌트 폴더의 `util/` 등에 유지
 - **한 라우트 안 형제 `ui/` 컴포넌트가 공유** → 그 라우트의 `api/` / `util/` 등으로 승격
 - **여러 라우트가 공유** → `src/api/` / `src/ui/` / `src/util/` / `src/type/` / `src/store/`로 승격
+- **예외: 도메인 서버 통신** → Orval 생성 코드와 그 코드로 만든 `queryOptions` 등 한 도메인의 서버 통신은 여러 라우트가
+  써도 그 도메인 라우트의 `api/`에 두고, 다른 라우트가 그 위치에서 가져다 쓴다. Orval 설정(`orval.config.ts`)이 API를
+  태그별로 각 라우트의 `api/`에 생성하기 때문이다. 일부만 `src/api/`로 올리면 `src/api/`가 다시 라우트 폴더의 생성
+  코드를 가져다 쓰는 역방향 의존이 생긴다.
 
 ## `src/ui/`의 atomic design
 
