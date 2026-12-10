@@ -25,6 +25,7 @@ const MENU: MenuSection[] = [
     group: '서비스 운영',
     items: [
       { kind: 'page', page: PAGES.inquiries },
+      { kind: 'page', page: PAGES.reports },
       { kind: 'page', page: PAGES.ideas },
       { kind: 'page', page: PAGES.notices },
       { kind: 'page', page: PAGES.terms },

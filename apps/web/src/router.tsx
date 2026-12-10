@@ -16,6 +16,7 @@ import MembersRoute from './routes/members/route.tsx';
 import NotFoundRoute from './routes/not-found/route.tsx';
 import OwnerVerificationsRoute from './routes/owner-verifications/route.tsx';
 import ProfileSetupRoute from './routes/profile-setup/route.tsx';
+import ReportsRoute from './routes/reports/route.tsx';
 import TeamMembersRoute from './routes/settings/members/route.tsx';
 import { PAGES, type PageInfo } from './util/page-config.ts';
 
@@ -57,6 +58,7 @@ export const router = createBrowserRouter([
             Component: InquiryDetailRoute,
             handle: createPageHandle(PAGES.inquiries),
           },
+          { path: PAGES.reports.path, Component: ReportsRoute, handle: createPageHandle(PAGES.reports) },
           { path: PAGES.ideas.path, Component: IdeasRoute, handle: createPageHandle(PAGES.ideas) },
           { path: `${PAGES.ideas.path}/:ideaId`, Component: IdeaDetailRoute, handle: createPageHandle(PAGES.ideas) },
           {
