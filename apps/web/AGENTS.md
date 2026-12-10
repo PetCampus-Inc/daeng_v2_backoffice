@@ -6,7 +6,7 @@
 
 - 웹 작업 전에는 [웹 기여 가이드](CONTRIBUTING.md)를 읽고 적용한다.
 - `src/`의 파일 생성·이동·공유 범위 변경 전에는 [폴더 구조 규칙](docs/folder-structure.md)을 읽고 적용한다.
-- Figma 링크로 화면을 만들거나 고치기 전에는 [Figma 화면 작업 규칙](.agents/skills/figma-design/SKILL.md)을 읽고
+- Figma 링크로 화면을 만들거나 고치기 전에는 [Figma 화면 작업 규칙](../../.agents/skills/figma-design/SKILL.md)을 읽고
   적용한다.
 - 이 폴더에 `AGENTS.local.md`가 있으면 추가로 읽고 적용한다. 개인 경로·비공개 작업 자료·로컬 환경 설정은 이 파일에서
   관리한다. 없으면 생성을 요구하지 않는다. 이 참조는 프로젝트 규칙이며 도구의 자동 파일 탐색 기능을 뜻하지 않는다.
