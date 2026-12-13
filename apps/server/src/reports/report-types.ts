@@ -27,7 +27,7 @@ export const REPORT_REASON_CATEGORIES = Object.keys(REPORT_REASONS_BY_CATEGORY) 
 ];
 export const REPORT_REASONS = Object.values(REPORT_REASONS_BY_CATEGORY).flat() as [ReportReason, ...ReportReason[]];
 
-export const REPORT_NO_ACTION_REASONS = ['NOT_VIOLATION', 'MODIFIED_AFTER_REPORT'] as const;
+export const REPORT_NO_ACTION_REASONS = ['NOT_VIOLATION', 'MODIFIED_AFTER_REPORT', 'TARGET_GONE'] as const;
 export type ReportNoActionReason = (typeof REPORT_NO_ACTION_REASONS)[number];
 
 export type ReportTargetState =
@@ -38,7 +38,11 @@ export type ReportTargetState =
   | 'EXPOSURE_OFF'
   | 'REMOVED_BY_OPERATOR';
 
+export const REPORT_SORTS = ['LATEST', 'OLDEST'] as const;
+export type ReportSort = (typeof REPORT_SORTS)[number];
+
 export interface ReportFilter {
+  sort: ReportSort;
   keyword?: string;
   status?: ReportStatus;
   targetType?: ServiceReportTargetType;

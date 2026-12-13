@@ -12,11 +12,18 @@ import { JavaApiClient } from '../java-api/java-api.client.js';
 import {
   ReportReader,
   type ReportCaseRow,
+  type ReportDetailRows,
   type ReportHistoryRow,
   type ReportListRows,
   type ReportReasonGroupRow,
 } from './report-reader.js';
-import { availableActionsOf, isModifiedAfterReport, modifiedAtOf, targetStateOf } from './report-target.js';
+import {
+  availableActionsOf,
+  isModifiedAfterReport,
+  modifiedAtOf,
+  replacementBubbleAt,
+  targetStateOf,
+} from './report-target.js';
 import type { ReportAction, ReportFilter, ReportReason } from './report-types.js';
 import type { HandleReportInput } from './report.schemas.js';
 
@@ -107,7 +114,8 @@ export class ReportsService {
       targetState,
       hiddenReporterCount: targetState === 'HIDDEN_FROM_REPORTERS' ? countReporters(reports) : 0,
       snapshot: this.snapshotOf(reportCase),
-      modifiedAt: modifiedAtOf(rows, targetState),
+      current: this.currentOf(rows),
+      modifiedAt: modifiedAtOf(rows),
       isModifiedAfterReport: isModifiedAfterReport(rows, targetState),
       reports: reports.map((report) => ({
         id: report.id,
@@ -214,6 +222,37 @@ export class ReportsService {
           petImageUrl: this.imageUrl(row.petImage),
         };
     }
+  }
+
+  private currentOf(rows: ReportDetailRows) {
+    const { reportCase, target, reviewImageKeys } = rows;
+    if (reportCase.targetType === 'REVIEW' && target.reviewId !== null && target.reviewDeletedAt === null) {
+      return {
+        type: reportCase.targetType,
+        rating: target.reviewRating!,
+        content: target.reviewContent ?? '',
+        imageUrls: reviewImageKeys.map((key) => this.imageUrl(key)),
+      };
+    }
+    if (reportCase.targetType === 'NEIGHBOR_PROFILE' && target.petId !== null && target.petRemovedAt === null) {
+      return {
+        type: reportCase.targetType,
+        petName: target.petName ?? '',
+        petImageUrl: this.imageUrl(target.petImage),
+      };
+    }
+    const isSameOrReplacement =
+      target.authorBubbleId !== null &&
+      (target.authorBubbleId === reportCase.targetId || replacementBubbleAt(rows) !== null);
+    if (reportCase.targetType === 'NEIGHBOR_BUBBLE' && isSameOrReplacement) {
+      return {
+        type: reportCase.targetType,
+        content: target.authorBubbleContent ?? '',
+        writtenAt: kstToIso(target.authorBubbleCreatedAt!),
+        expiresAt: kstToIso(target.authorBubbleExpiresAt!),
+      };
+    }
+    return null;
   }
 
   private imageUrl(key: string | null): string | null {

@@ -11,6 +11,7 @@ import {
   type ReportFilter,
   type ReportNoActionReason,
   type ReportReason,
+  type ReportSort,
   type ReportStatus,
 } from './report-types.js';
 
@@ -82,7 +83,13 @@ export interface ReportTargetRow {
   reviewDeletedAt: string | null;
   reviewRemovedByOperatorAt: string | null;
   reviewUpdatedAt: string | null;
+  reviewRating: number | null;
+  reviewContent: string | null;
   bubbleId: number | null;
+  authorBubbleId: number | null;
+  authorBubbleContent: string | null;
+  authorBubbleCreatedAt: string | null;
+  authorBubbleExpiresAt: string | null;
   petId: number | null;
   petRemovedAt: string | null;
   petName: string | null;
@@ -108,6 +115,7 @@ export interface ReportListRows {
 export interface ReportDetailRows {
   reportCase: ReportCaseRow;
   target: ReportTargetRow;
+  reviewImageKeys: string[];
   reports: ReportEntryRow[];
   histories: ReportHistoryRow[];
   author: ReportAuthorRow | null;
@@ -121,7 +129,14 @@ const CASE_COLUMNS = sql`
   c.snapshot_pet_gender AS petGender, c.snapshot_pet_image AS petImage, c.snapshot_content AS content,
   c.snapshot_written_at AS writtenAt, c.snapshot_expires_at AS expiresAt
 `;
-const ORDER_LATEST = sql`ORDER BY c.last_reported_at DESC, c.id DESC`;
+const ORDER_BY: Record<ReportSort, SQL> = {
+  LATEST: sql`ORDER BY c.last_reported_at DESC, c.id DESC`,
+  OLDEST: sql`ORDER BY c.last_reported_at ASC, c.id DESC`,
+};
+const REVERSE_ORDER_BY: Record<ReportSort, SQL> = {
+  LATEST: sql`ORDER BY c.last_reported_at ASC, c.id ASC`,
+  OLDEST: sql`ORDER BY c.last_reported_at DESC, c.id ASC`,
+};
 
 const TARGET_ID_PREFIXES: Record<string, ServiceReportTargetType> = {
   r: 'REVIEW',
@@ -139,7 +154,7 @@ export class ReportReader {
       const [counted] = await rowsOf<{ total: number }>(tx, sql`SELECT COUNT(*) AS total FROM report_case c ${where}`);
       const cases = await rowsOf<ReportCaseRow>(
         tx,
-        sql`SELECT ${CASE_COLUMNS} FROM report_case c ${where} ${ORDER_LATEST} LIMIT ${size} OFFSET ${(page - 1) * size}`
+        sql`SELECT ${CASE_COLUMNS} FROM report_case c ${where} ${ORDER_BY[filter.sort]} LIMIT ${size} OFFSET ${(page - 1) * size}`
       );
       const idsOf = (isReview: boolean) =>
         cases.filter((row) => (row.targetType === 'REVIEW') === isReview).map((row) => row.id);
@@ -173,21 +188,19 @@ export class ReportReader {
         sql`SELECT last_reported_at AS lastReportedAt FROM report_case WHERE id = ${id}`
       );
       if (!current) return undefined;
-      const [matched] = await rowsOf<{ id: number }>(
-        tx,
-        sql`SELECT c.id FROM report_case c ${whereOf(filter, sql`c.id = ${id}`)}`
-      );
-      if (!matched) return { prevId: null, nextId: null };
       const at = current.lastReportedAt;
-      const newer = sql`(c.last_reported_at > ${at} OR (c.last_reported_at = ${at} AND c.id > ${id}))`;
-      const older = sql`(c.last_reported_at < ${at} OR (c.last_reported_at = ${at} AND c.id < ${id}))`;
+      const isLatest = filter.sort === 'LATEST';
+      const earlier = isLatest ? sql`c.last_reported_at > ${at}` : sql`c.last_reported_at < ${at}`;
+      const later = isLatest ? sql`c.last_reported_at < ${at}` : sql`c.last_reported_at > ${at}`;
+      const before = sql`(${earlier} OR (c.last_reported_at = ${at} AND c.id > ${id}))`;
+      const after = sql`(${later} OR (c.last_reported_at = ${at} AND c.id < ${id}))`;
       const [prev] = await rowsOf<{ id: number }>(
         tx,
-        sql`SELECT c.id FROM report_case c ${whereOf(filter, newer)} ORDER BY c.last_reported_at ASC, c.id ASC LIMIT 1`
+        sql`SELECT c.id FROM report_case c ${whereOf(filter, before)} ${REVERSE_ORDER_BY[filter.sort]} LIMIT 1`
       );
       const [next] = await rowsOf<{ id: number }>(
         tx,
-        sql`SELECT c.id FROM report_case c ${whereOf(filter, older)} ${ORDER_LATEST} LIMIT 1`
+        sql`SELECT c.id FROM report_case c ${whereOf(filter, after)} ${ORDER_BY[filter.sort]} LIMIT 1`
       );
       return { prevId: prev?.id ?? null, nextId: next?.id ?? null };
     });
@@ -205,20 +218,32 @@ export class ReportReader {
         sql`
           SELECT r.id AS reviewId, r.deleted_at AS reviewDeletedAt,
                  r.removed_by_operator_at AS reviewRemovedByOperatorAt, r.updated_at AS reviewUpdatedAt,
-                 b.id AS bubbleId, p.id AS petId, p.removed_at AS petRemovedAt, p.name AS petName,
+                 r.rating AS reviewRating, r.content AS reviewContent,
+                 b.id AS bubbleId, ab.id AS authorBubbleId, ab.content AS authorBubbleContent,
+                 ab.created_at AS authorBubbleCreatedAt, ab.expires_at AS authorBubbleExpiresAt, p.id AS petId, p.removed_at AS petRemovedAt, p.name AS petName,
                  p.profile_image AS petImage, p.name_image_changed_at AS petNameImageChangedAt,
                  e.enabled AS exposureEnabled, e.hidden_by_operator_at AS exposureHiddenByOperatorAt
           FROM report_case c
           LEFT JOIN kindergarten_app_review r ON c.target_type = 'REVIEW' AND r.id = c.target_id
           LEFT JOIN neighbor_bubble b ON c.target_type = 'NEIGHBOR_BUBBLE' AND b.id = c.target_id
+          LEFT JOIN neighbor_bubble ab ON c.target_type = 'NEIGHBOR_BUBBLE' AND ab.user_id = c.target_user_id
           LEFT JOIN pet p ON c.target_type = 'NEIGHBOR_PROFILE' AND p.id = c.target_id
           LEFT JOIN neighbor_exposure e ON c.target_type <> 'REVIEW' AND e.user_id = c.target_user_id
           WHERE c.id = ${id}
         `
       );
+      const reviewImages =
+        target?.reviewId == null
+          ? []
+          : await rowsOf<{ s3Key: string }>(
+              tx,
+              sql`SELECT s3_key AS s3Key FROM kindergarten_app_review_image
+                  WHERE review_id = ${target.reviewId} ORDER BY display_order, id`
+            );
       return {
         reportCase,
         target: target!,
+        reviewImageKeys: reviewImages.map((image) => image.s3Key),
         reports: await this.reports(tx, reportCase),
         histories: await this.histories(tx, [id]),
         author: reportCase.targetUserId === null ? null : await this.author(tx, reportCase.targetUserId),
@@ -337,9 +362,6 @@ function keywordCondition(keyword: string): SQL {
     sql`LOWER(c.snapshot_content) LIKE ${pattern}`,
     sql`LOWER(c.snapshot_pet_name) LIKE ${pattern}`,
     sql`EXISTS (SELECT 1 FROM \`user\` WHERE \`user\`.id = c.target_user_id AND ${userMatches})`,
-    anyReport(
-      ({ reporter }) => sql`EXISTS (SELECT 1 FROM \`user\` WHERE \`user\`.id = x.${reporter} AND ${userMatches})`
-    ),
   ];
   const [, prefix, digits] = /^(#|[rbd]-)?(\d+)$/.exec(keyword) ?? [];
   if (digits) {
