@@ -1,6 +1,6 @@
 import { kstToIso } from '../common/time.js';
 import type { ReportDetailRows } from './report-reader.js';
-import type { ReportAction, ReportTargetState } from './report-types.js';
+import type { ReportAction, ReportNoActionReason, ReportTargetState } from './report-types.js';
 
 export function targetStateOf(rows: ReportDetailRows, now: Date): ReportTargetState {
   const { reportCase, target, histories, reports, author } = rows;
@@ -23,38 +23,48 @@ export function targetStateOf(rows: ReportDetailRows, now: Date): ReportTargetSt
   }
 }
 
+export function noActionReasonOf(rows: ReportDetailRows, state: ReportTargetState): ReportNoActionReason {
+  const roundStart = roundStartOf(rows);
+  const isAfterRoundStart = (changedAt: string | null) =>
+    changedAt !== null && roundStart !== null && timeOf(changedAt) > roundStart;
+  if (isAfterRoundStart(replacementBubbleAt(rows))) return 'MODIFIED_AFTER_REPORT';
+  if (state !== 'VISIBLE' && state !== 'HIDDEN_FROM_REPORTERS') return 'TARGET_GONE';
+  return isAfterRoundStart(lastChangeOf(rows)) ? 'MODIFIED_AFTER_REPORT' : 'NOT_VIOLATION';
+}
+
 export function isModifiedAfterReport(rows: ReportDetailRows, state: ReportTargetState): boolean {
-  const { reportCase, target, reports } = rows;
-  const pending = reports.filter((report) => report.status === 'RECEIVED');
-  if (reportCase.status !== 'RECEIVED' || pending.length === 0) return false;
-  if (state !== 'VISIBLE' && state !== 'HIDDEN_FROM_REPORTERS') return false;
+  return rows.reportCase.status === 'RECEIVED' && noActionReasonOf(rows, state) === 'MODIFIED_AFTER_REPORT';
+}
+
+export function modifiedAtOf(rows: ReportDetailRows): string | null {
+  const changedAt = lastChangeOf(rows);
+  if (changedAt === null || timeOf(changedAt) <= timeOf(rows.reportCase.firstReportedAt)) return null;
+  return kstToIso(changedAt);
+}
+
+export function replacementBubbleAt({ reportCase, target }: ReportDetailRows): string | null {
+  if (reportCase.targetType !== 'NEIGHBOR_BUBBLE' || target.bubbleId !== null || reportCase.expiresAt === null) {
+    return null;
+  }
+  if (target.authorBubbleId === null || target.authorBubbleCreatedAt === null) return null;
+  return timeOf(target.authorBubbleCreatedAt) < timeOf(reportCase.expiresAt) ? target.authorBubbleCreatedAt : null;
+}
+
+function lastChangeOf(rows: ReportDetailRows): string | null {
+  const { reportCase, target } = rows;
   switch (reportCase.targetType) {
     case 'REVIEW':
-      return (
-        target.reviewUpdatedAt !== null &&
-        timeOf(target.reviewUpdatedAt) > Math.max(...pending.map((report) => timeOf(report.createdAt)))
-      );
+      return target.reviewId !== null && target.reviewDeletedAt === null ? target.reviewUpdatedAt : null;
     case 'NEIGHBOR_PROFILE':
-      return !pending.some(
-        (report) =>
-          (report.petName ?? '') === (target.petName ?? '') && (report.petImage ?? '') === (target.petImage ?? '')
-      );
+      return target.petId !== null && target.petRemovedAt === null ? target.petNameImageChangedAt : null;
     case 'NEIGHBOR_BUBBLE':
-      return false;
+      return replacementBubbleAt(rows);
   }
 }
 
-export function modifiedAtOf(rows: ReportDetailRows, state: ReportTargetState): string | null {
-  const { reportCase, target } = rows;
-  if (state !== 'VISIBLE' && state !== 'HIDDEN_FROM_REPORTERS' && state !== 'EXPOSURE_OFF') return null;
-  const changedAt =
-    reportCase.targetType === 'REVIEW'
-      ? target.reviewUpdatedAt
-      : reportCase.targetType === 'NEIGHBOR_PROFILE'
-        ? target.petNameImageChangedAt
-        : null;
-  if (changedAt === null || timeOf(changedAt) <= timeOf(reportCase.firstReportedAt)) return null;
-  return kstToIso(changedAt);
+function roundStartOf({ reports }: ReportDetailRows): number | null {
+  const pending = reports.filter((report) => report.status === 'RECEIVED');
+  return pending.length === 0 ? null : Math.min(...pending.map((report) => timeOf(report.createdAt)));
 }
 
 export function availableActionsOf(rows: ReportDetailRows, state: ReportTargetState): ReportAction[] {

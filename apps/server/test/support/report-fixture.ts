@@ -25,6 +25,13 @@ const TABLES = [
     removed_by_operator_at DATETIME(6) NULL,
     PRIMARY KEY (id)
   )`,
+  `CREATE TABLE IF NOT EXISTS kindergarten_app_review_image (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    review_id BIGINT NOT NULL,
+    s3_key VARCHAR(512) NOT NULL,
+    display_order INT NOT NULL,
+    PRIMARY KEY (id)
+  )`,
   `CREATE TABLE IF NOT EXISTS kindergarten_app_review_report (
     id BIGINT NOT NULL AUTO_INCREMENT,
     review_id BIGINT NOT NULL,
@@ -87,6 +94,8 @@ const ADDED_COLUMNS = [
   'pet ADD COLUMN name VARCHAR(100) NULL',
   'pet ADD COLUMN name_image_changed_at DATETIME(6) NULL',
   'kindergarten_app_review ADD COLUMN updated_at DATETIME(6) NULL',
+  'kindergarten_app_review ADD COLUMN rating INT NULL',
+  'kindergarten_app_review ADD COLUMN content TEXT NULL',
   'report_case_history ADD COLUMN no_action_reason VARCHAR(30) NULL',
 ];
 

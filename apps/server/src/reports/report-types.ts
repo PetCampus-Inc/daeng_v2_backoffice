@@ -27,7 +27,7 @@ export const REPORT_REASON_CATEGORIES = Object.keys(REPORT_REASONS_BY_CATEGORY) 
 ];
 export const REPORT_REASONS = Object.values(REPORT_REASONS_BY_CATEGORY).flat() as [ReportReason, ...ReportReason[]];
 
-export const REPORT_NO_ACTION_REASONS = ['NOT_VIOLATION', 'MODIFIED_AFTER_REPORT'] as const;
+export const REPORT_NO_ACTION_REASONS = ['NOT_VIOLATION', 'MODIFIED_AFTER_REPORT', 'TARGET_GONE'] as const;
 export type ReportNoActionReason = (typeof REPORT_NO_ACTION_REASONS)[number];
 
 export type ReportTargetState =

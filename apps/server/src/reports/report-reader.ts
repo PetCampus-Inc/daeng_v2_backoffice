@@ -82,7 +82,13 @@ export interface ReportTargetRow {
   reviewDeletedAt: string | null;
   reviewRemovedByOperatorAt: string | null;
   reviewUpdatedAt: string | null;
+  reviewRating: number | null;
+  reviewContent: string | null;
   bubbleId: number | null;
+  authorBubbleId: number | null;
+  authorBubbleContent: string | null;
+  authorBubbleCreatedAt: string | null;
+  authorBubbleExpiresAt: string | null;
   petId: number | null;
   petRemovedAt: string | null;
   petName: string | null;
@@ -108,6 +114,7 @@ export interface ReportListRows {
 export interface ReportDetailRows {
   reportCase: ReportCaseRow;
   target: ReportTargetRow;
+  reviewImageKeys: string[];
   reports: ReportEntryRow[];
   histories: ReportHistoryRow[];
   author: ReportAuthorRow | null;
@@ -173,11 +180,6 @@ export class ReportReader {
         sql`SELECT last_reported_at AS lastReportedAt FROM report_case WHERE id = ${id}`
       );
       if (!current) return undefined;
-      const [matched] = await rowsOf<{ id: number }>(
-        tx,
-        sql`SELECT c.id FROM report_case c ${whereOf(filter, sql`c.id = ${id}`)}`
-      );
-      if (!matched) return { prevId: null, nextId: null };
       const at = current.lastReportedAt;
       const newer = sql`(c.last_reported_at > ${at} OR (c.last_reported_at = ${at} AND c.id > ${id}))`;
       const older = sql`(c.last_reported_at < ${at} OR (c.last_reported_at = ${at} AND c.id < ${id}))`;
@@ -205,20 +207,32 @@ export class ReportReader {
         sql`
           SELECT r.id AS reviewId, r.deleted_at AS reviewDeletedAt,
                  r.removed_by_operator_at AS reviewRemovedByOperatorAt, r.updated_at AS reviewUpdatedAt,
-                 b.id AS bubbleId, p.id AS petId, p.removed_at AS petRemovedAt, p.name AS petName,
+                 r.rating AS reviewRating, r.content AS reviewContent,
+                 b.id AS bubbleId, ab.id AS authorBubbleId, ab.content AS authorBubbleContent,
+                 ab.created_at AS authorBubbleCreatedAt, ab.expires_at AS authorBubbleExpiresAt, p.id AS petId, p.removed_at AS petRemovedAt, p.name AS petName,
                  p.profile_image AS petImage, p.name_image_changed_at AS petNameImageChangedAt,
                  e.enabled AS exposureEnabled, e.hidden_by_operator_at AS exposureHiddenByOperatorAt
           FROM report_case c
           LEFT JOIN kindergarten_app_review r ON c.target_type = 'REVIEW' AND r.id = c.target_id
           LEFT JOIN neighbor_bubble b ON c.target_type = 'NEIGHBOR_BUBBLE' AND b.id = c.target_id
+          LEFT JOIN neighbor_bubble ab ON c.target_type = 'NEIGHBOR_BUBBLE' AND ab.user_id = c.target_user_id
           LEFT JOIN pet p ON c.target_type = 'NEIGHBOR_PROFILE' AND p.id = c.target_id
           LEFT JOIN neighbor_exposure e ON c.target_type <> 'REVIEW' AND e.user_id = c.target_user_id
           WHERE c.id = ${id}
         `
       );
+      const reviewImages =
+        target?.reviewId == null
+          ? []
+          : await rowsOf<{ s3Key: string }>(
+              tx,
+              sql`SELECT s3_key AS s3Key FROM kindergarten_app_review_image
+                  WHERE review_id = ${target.reviewId} ORDER BY display_order, id`
+            );
       return {
         reportCase,
         target: target!,
+        reviewImageKeys: reviewImages.map((image) => image.s3Key),
         reports: await this.reports(tx, reportCase),
         histories: await this.histories(tx, [id]),
         author: reportCase.targetUserId === null ? null : await this.author(tx, reportCase.targetUserId),
