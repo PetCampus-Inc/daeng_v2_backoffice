@@ -351,9 +351,6 @@ function keywordCondition(keyword: string): SQL {
     sql`LOWER(c.snapshot_content) LIKE ${pattern}`,
     sql`LOWER(c.snapshot_pet_name) LIKE ${pattern}`,
     sql`EXISTS (SELECT 1 FROM \`user\` WHERE \`user\`.id = c.target_user_id AND ${userMatches})`,
-    anyReport(
-      ({ reporter }) => sql`EXISTS (SELECT 1 FROM \`user\` WHERE \`user\`.id = x.${reporter} AND ${userMatches})`
-    ),
   ];
   const [, prefix, digits] = /^(#|[rbd]-)?(\d+)$/.exec(keyword) ?? [];
   if (digits) {

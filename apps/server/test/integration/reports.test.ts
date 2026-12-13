@@ -404,8 +404,8 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
     test('searches people, content and prefixed numbers without wildcards', async () => {
       expect(await idsOf({ keyword: '둘째 줄 100%', targetType: 'REVIEW' })).toContain(ids.old);
       expect(await idsOf({ keyword: `${key}%줄` })).toEqual([]);
-      expect(await idsOf({ keyword: reporterB.email.toUpperCase() })).toContain(ids.old);
-      expect(await idsOf({ keyword: author.email, size: '100' })).toContain(ids.tieLow);
+      expect(await idsOf({ keyword: reporterB.email })).toEqual([]);
+      expect(await idsOf({ keyword: author.email.toUpperCase(), size: '100' })).toContain(ids.tieLow);
       expect(await idsOf({ keyword: withdrawn.email })).toEqual([]);
       expect(await idsOf({ keyword: `#${ids.old}`, size: '100' })).toContain(ids.old);
       expect(await idsOf({ keyword: `r-${targetIds.old}`, size: '100' })).toContain(ids.old);
