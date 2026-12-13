@@ -11,6 +11,7 @@ import {
   type ReportFilter,
   type ReportNoActionReason,
   type ReportReason,
+  type ReportSort,
   type ReportStatus,
 } from './report-types.js';
 
@@ -128,7 +129,14 @@ const CASE_COLUMNS = sql`
   c.snapshot_pet_gender AS petGender, c.snapshot_pet_image AS petImage, c.snapshot_content AS content,
   c.snapshot_written_at AS writtenAt, c.snapshot_expires_at AS expiresAt
 `;
-const ORDER_LATEST = sql`ORDER BY c.last_reported_at DESC, c.id DESC`;
+const ORDER_BY: Record<ReportSort, SQL> = {
+  LATEST: sql`ORDER BY c.last_reported_at DESC, c.id DESC`,
+  OLDEST: sql`ORDER BY c.last_reported_at ASC, c.id DESC`,
+};
+const REVERSE_ORDER_BY: Record<ReportSort, SQL> = {
+  LATEST: sql`ORDER BY c.last_reported_at ASC, c.id ASC`,
+  OLDEST: sql`ORDER BY c.last_reported_at DESC, c.id ASC`,
+};
 
 const TARGET_ID_PREFIXES: Record<string, ServiceReportTargetType> = {
   r: 'REVIEW',
@@ -146,7 +154,7 @@ export class ReportReader {
       const [counted] = await rowsOf<{ total: number }>(tx, sql`SELECT COUNT(*) AS total FROM report_case c ${where}`);
       const cases = await rowsOf<ReportCaseRow>(
         tx,
-        sql`SELECT ${CASE_COLUMNS} FROM report_case c ${where} ${ORDER_LATEST} LIMIT ${size} OFFSET ${(page - 1) * size}`
+        sql`SELECT ${CASE_COLUMNS} FROM report_case c ${where} ${ORDER_BY[filter.sort]} LIMIT ${size} OFFSET ${(page - 1) * size}`
       );
       const idsOf = (isReview: boolean) =>
         cases.filter((row) => (row.targetType === 'REVIEW') === isReview).map((row) => row.id);
@@ -181,15 +189,18 @@ export class ReportReader {
       );
       if (!current) return undefined;
       const at = current.lastReportedAt;
-      const newer = sql`(c.last_reported_at > ${at} OR (c.last_reported_at = ${at} AND c.id > ${id}))`;
-      const older = sql`(c.last_reported_at < ${at} OR (c.last_reported_at = ${at} AND c.id < ${id}))`;
+      const isLatest = filter.sort === 'LATEST';
+      const earlier = isLatest ? sql`c.last_reported_at > ${at}` : sql`c.last_reported_at < ${at}`;
+      const later = isLatest ? sql`c.last_reported_at < ${at}` : sql`c.last_reported_at > ${at}`;
+      const before = sql`(${earlier} OR (c.last_reported_at = ${at} AND c.id > ${id}))`;
+      const after = sql`(${later} OR (c.last_reported_at = ${at} AND c.id < ${id}))`;
       const [prev] = await rowsOf<{ id: number }>(
         tx,
-        sql`SELECT c.id FROM report_case c ${whereOf(filter, newer)} ORDER BY c.last_reported_at ASC, c.id ASC LIMIT 1`
+        sql`SELECT c.id FROM report_case c ${whereOf(filter, before)} ${REVERSE_ORDER_BY[filter.sort]} LIMIT 1`
       );
       const [next] = await rowsOf<{ id: number }>(
         tx,
-        sql`SELECT c.id FROM report_case c ${whereOf(filter, older)} ${ORDER_LATEST} LIMIT 1`
+        sql`SELECT c.id FROM report_case c ${whereOf(filter, after)} ${ORDER_BY[filter.sort]} LIMIT 1`
       );
       return { prevId: prev?.id ?? null, nextId: next?.id ?? null };
     });

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { SERVICE_REPORT_TARGET_TYPES } from '../service-database/service-schema.js';
-import { REPORT_ACTIONS, REPORT_REASON_CATEGORIES, REPORT_REASONS, REPORT_STATUSES } from './report-types.js';
+import {
+  REPORT_ACTIONS,
+  REPORT_REASON_CATEGORIES,
+  REPORT_REASONS,
+  REPORT_SORTS,
+  REPORT_STATUSES,
+} from './report-types.js';
 
 const filterShape = {
   keyword: z
@@ -14,6 +20,7 @@ const filterShape = {
   reasonCategory: z.enum(REPORT_REASON_CATEGORIES).optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
+  sort: z.enum(REPORT_SORTS).default('LATEST'),
 };
 
 const isPeriodValid = ({ from, to }: { from?: string; to?: string }) => !from || !to || from <= to;

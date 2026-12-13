@@ -365,6 +365,11 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
       expect(page.items.map((item: { id: number }) => item.id)).toEqual([ids.tieLow, ids.old]);
     });
 
+    test('sorts oldest first and keeps the higher number first on ties', async () => {
+      const sorted = await idsOf({ keyword: key, sort: 'OLDEST' });
+      expect(sorted).toEqual([ids.profile, ids.old, ids.tieHigh, ids.tieLow, ids.handled]);
+    });
+
     test('counts targets by status', () => {
       expect(total).toEqual({ received: 4, actionTaken: 0, noAction: 1, total: 5 });
     });
@@ -428,6 +433,11 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
         prevId: null,
         nextId: null,
       });
+      const oldest = { keyword: key, sort: 'OLDEST' };
+      expect(await adjacent(ids.profile, oldest)).toEqual({ prevId: null, nextId: ids.old });
+      expect(await adjacent(ids.tieHigh, oldest)).toEqual({ prevId: ids.old, nextId: ids.tieLow });
+      expect(await adjacent(ids.tieLow, oldest)).toEqual({ prevId: ids.tieHigh, nextId: ids.handled });
+      expect(await adjacent(ids.handled, oldest)).toEqual({ prevId: ids.tieLow, nextId: null });
       expect((await call('get', '/reports/2000000000/adjacent', '/reports/{id}/adjacent')).status).toBe(404);
     });
 

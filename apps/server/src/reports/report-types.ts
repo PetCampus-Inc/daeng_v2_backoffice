@@ -38,7 +38,11 @@ export type ReportTargetState =
   | 'EXPOSURE_OFF'
   | 'REMOVED_BY_OPERATOR';
 
+export const REPORT_SORTS = ['LATEST', 'OLDEST'] as const;
+export type ReportSort = (typeof REPORT_SORTS)[number];
+
 export interface ReportFilter {
+  sort: ReportSort;
   keyword?: string;
   status?: ReportStatus;
   targetType?: ServiceReportTargetType;
