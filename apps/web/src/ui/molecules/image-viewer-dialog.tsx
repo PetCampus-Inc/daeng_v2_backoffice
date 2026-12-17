@@ -2,10 +2,12 @@ import { ChevronLeftIcon, ChevronRightIcon, ImageOffIcon } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/ui/atoms/button';
-import type { InquiryImage } from '../../../../../type';
+
+/** 크게 보기 창에 넣는 사진 한 장. `fileName`은 창 제목(화면 낭독기)과 사진 대체 글로 쓴다. */
+export type ImageViewerImage = { id: string; url: string; fileName: string };
 
 /** 크게 보기 창 안의 사진 한 장. 못 불러오면 그 자리에 회색 칸 + 깨진 이미지 아이콘을 둔다. */
-function ViewerImage({ image }: { image: InquiryImage }) {
+function ViewerImage({ image }: { image: ImageViewerImage }) {
   const [hasError, setHasError] = useState(false);
   if (hasError) {
     return (
@@ -30,7 +32,7 @@ function ViewerImage({ image }: { image: InquiryImage }) {
 
 /**
  * 첨부 사진 크게 보기(갤러리) 창. `children`(썸네일 버튼)을 누르면 `index`번째 사진으로 열린다.
- * 같은 메시지의 `images` 안에서 ‹ › 버튼과 ← → 키로 넘기고, Esc·바깥 클릭으로 닫는다.
+ * 같은 묶음의 `images` 안에서 ‹ › 버튼과 ← → 키로 넘기고, Esc·바깥 클릭으로 닫는다.
  * 닫히면 초점이 눌렀던 썸네일로 돌아간다(Radix 기본 동작).
  */
 export function ImageViewerDialog({
@@ -38,7 +40,7 @@ export function ImageViewerDialog({
   index,
   children,
 }: {
-  images: InquiryImage[];
+  images: ImageViewerImage[];
   index: number;
   children: ReactNode;
 }) {

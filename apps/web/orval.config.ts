@@ -44,6 +44,7 @@ const ROUTES: Record<string, Route> = {
   'my-account': { isTarget: byTags(['개발용', '인증', '내 계정']), apiDir: 'src/api' },
   'team-members': { isTarget: byTags(['팀원·권한']), apiDir: routeApiDir('settings/members') },
   inquiries: { isTarget: byTags(['1:1 문의']), apiDir: routeApiDir('inquiries') },
+  reports: { isTarget: byTags(['신고 관리']), apiDir: routeApiDir('reports') },
   ideas: { isTarget: byTags(['아이디어 제안']), apiDir: routeApiDir('ideas') },
   history: { isTarget: byTags(['변경 이력']), apiDir: routeApiDir('history') },
   notices: { isTarget: byTags(['앱 공지']), apiDir: routeApiDir('notices') },
