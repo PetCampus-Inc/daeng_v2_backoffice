@@ -8,7 +8,7 @@
  */
 
 /**
- * 조치 없음의 이유. `NOT_VIOLATION` 위반 아님, `MODIFIED_AFTER_REPORT` 신고 뒤 수정돼 조치 없음만 고를 수 있었음. 대상이 지워졌거나 만료돼 다른 조치를 고를 수 없었으면, 또는 조치 없음이 아니면 `null`
+ * 조치 없음의 이유. `NOT_VIOLATION` 위반 아님, `MODIFIED_AFTER_REPORT` 신고 뒤 수정됨, `TARGET_GONE` 대상이 만료·삭제되거나 노출이 꺼짐. 조치 없음이 아니거나 이 기능 배포 전에 처리됐으면 `null`
  * @nullable
  */
 export type ReportHandledHistoryNoActionReason =
@@ -18,4 +18,5 @@ export type ReportHandledHistoryNoActionReason =
 export const ReportHandledHistoryNoActionReason = {
   NOT_VIOLATION: 'NOT_VIOLATION',
   MODIFIED_AFTER_REPORT: 'MODIFIED_AFTER_REPORT',
+  TARGET_GONE: 'TARGET_GONE',
 } as const;

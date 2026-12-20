@@ -90,6 +90,7 @@ export const REPORT_ACTIONS_BY_TARGET_TYPE: Record<ReportTargetType, readonly Re
 export const REPORT_NO_ACTION_REASON_LABELS: Record<NonNullable<ReportHandledHistoryNoActionReason>, string> = {
   [ReportHandledHistoryNoActionReason.NOT_VIOLATION]: '위반 아님',
   [ReportHandledHistoryNoActionReason.MODIFIED_AFTER_REPORT]: '신고 후 수정됨',
+  [ReportHandledHistoryNoActionReason.TARGET_GONE]: '대상 만료·삭제',
 };
 
 /** 조치 메모 최대 글자 수(명세 `HandleReportRequest.memo`). */
