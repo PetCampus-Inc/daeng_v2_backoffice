@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getIdea } from '@/routes/ideas/api/use-ideas';
 import { getInquiry } from '@/routes/inquiries/api/use-inquiries';
+import { getReport } from '@/routes/reports/api/use-reports';
 import { useAuthStore, type CompletedSessionUser } from '@/store/auth';
 import { useLeaveGuardStore } from '@/store/leave-guard';
 import { Button } from '@/ui/atoms/button';
@@ -95,6 +96,7 @@ export function NotificationCenter({ user }: { user: CompletedSessionUser }) {
         try {
           if (item.targetType === NotificationTargetType.INQUIRY) await getInquiry(item.targetId);
           else if (item.targetType === NotificationTargetType.IDEA) await getIdea(item.targetId);
+          else if (item.targetType === NotificationTargetType.REPORT) await getReport(item.targetId);
           else canNavigate = false;
         } catch (cause) {
           if (axios.isAxiosError(cause) && [403, 404, 410].includes(cause.response?.status ?? 0)) canNavigate = false;
