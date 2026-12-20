@@ -9,6 +9,7 @@ import type {
   ReportDetail,
   ReportEntry,
   ReportProfileSnapshot,
+  ReportReviewCurrent,
   ReportReviewSnapshot,
 } from '../../type';
 import { ReportTargetState } from '../../type/report-target-state';
@@ -181,6 +182,49 @@ function ProfileSnapshot({ snapshot }: { snapshot: ReportProfileSnapshot }) {
   );
 }
 
+function CurrentContent({ current }: { current: NonNullable<ReportDetail['current']> }) {
+  return (
+    <section
+      aria-label='지금 내용'
+      className='flex flex-col gap-4 rounded-kd-2 border border-kd-primary/30 bg-kd-surface px-4 py-3.5'
+    >
+      <p className='text-kd-caption font-medium text-kd-primary'>지금 내용</p>
+      {current.type === ReportTargetType.REVIEW && <ReviewCurrent current={current} />}
+      {current.type === ReportTargetType.NEIGHBOR_BUBBLE && (
+        <>
+          <p className='text-kd-sub text-kd-foreground-muted tabular-nums'>
+            말풍선 작성 {formatDate(current.writtenAt, true)} · 만료 {formatDate(current.expiresAt, true)}
+          </p>
+          <p className='text-kd-body whitespace-pre-wrap [overflow-wrap:anywhere]'>{current.content}</p>
+        </>
+      )}
+      {current.type === ReportTargetType.NEIGHBOR_PROFILE && (
+        <div className='flex items-center gap-3'>
+          <PetPhoto url={current.petImageUrl} petName={current.petName} className='size-16' />
+          <p className='text-kd-title-3 [overflow-wrap:anywhere]'>{current.petName}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ReviewCurrent({ current }: { current: ReportReviewCurrent }) {
+  const images = current.imageUrls.map((url, index) => ({ id: url, url, fileName: `리뷰 사진 ${index + 1}` }));
+  return (
+    <>
+      <Rating rating={current.rating} />
+      <p className='text-kd-body whitespace-pre-wrap [overflow-wrap:anywhere]'>{current.content}</p>
+      {images.length > 0 && (
+        <ul aria-label='리뷰 사진' className='flex flex-wrap gap-2'>
+          {images.map((image, index) => (
+            <ReviewPhoto key={image.id} images={images} index={index} />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 /** 신고 1건의 신고자·접수일시·사유·상세 내용. 2건 이상이면 '최근 신고'로 부른다. */
 function LatestReport({ entry, isLatestOfMany }: { entry: ReportEntry; isLatestOfMany: boolean }) {
   return (
@@ -240,6 +284,7 @@ export function ReportedContent({ report }: { report: ReportDetail }) {
           />
         )}
         {snapshot.type === ReportTargetType.NEIGHBOR_PROFILE && <ProfileSnapshot snapshot={snapshot} />}
+        {report.modifiedAt && report.current && <CurrentContent current={report.current} />}
         <LatestReport entry={report.reports[0]} isLatestOfMany={report.reports.length > 1} />
       </CardContent>
     </Card>

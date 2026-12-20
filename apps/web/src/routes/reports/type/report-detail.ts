@@ -8,13 +8,16 @@
  */
 import type { ReportAction } from './report-action';
 import type { ReportAuthor } from './report-author';
+import type { ReportBubbleCurrent } from './report-bubble-current';
 import type { ReportBubbleSnapshot } from './report-bubble-snapshot';
 import type { ReportEntry } from './report-entry';
 import type { ReportHandledHistory } from './report-handled-history';
+import type { ReportProfileCurrent } from './report-profile-current';
 import type { ReportProfileSnapshot } from './report-profile-snapshot';
 import type { ReportReasonCount } from './report-reason-count';
 import type { ReportReopenedHistory } from './report-reopened-history';
 import type { ReportResult } from './report-result';
+import type { ReportReviewCurrent } from './report-review-current';
 import type { ReportReviewSnapshot } from './report-review-snapshot';
 import type { ReportStatus } from './report-status';
 import type { ReportTargetState } from './report-target-state';
@@ -37,12 +40,14 @@ export interface ReportDetail {
   hiddenReporterCount: number;
   /** 첫 신고 당시 내용. `type`은 `targetType`과 같습니다. */
   snapshot: ReportReviewSnapshot | ReportBubbleSnapshot | ReportProfileSnapshot;
+  /** 지금 대상 내용. 신고 뒤 수정됐으면 수정된 내용입니다. 대상이 지워졌거나 말풍선이 바뀌지 않은 채 지워졌으면 `null`. 프로필은 운영자가 숨긴 뒤에도 내려줍니다. */
+  current: ReportReviewCurrent | ReportBubbleCurrent | ReportProfileCurrent | null;
   /**
-   * 첫 신고 뒤 작성자가 대상을 수정한 마지막 시각. 리뷰는 별점·본문·사진, 프로필은 강아지 이름·사진 수정입니다. 수정하지 않았거나 대상이 지워졌으면 `null`. 이 기능이 배포되기 전에 바뀐 프로필 이름·사진도 `null`입니다. 조치 가능 여부는 이 값이 아니라 `isModifiedAfterReport`로 정합니다. 수정 뒤 새 신고가 들어왔으면 값이 있어도 조치할 수 있습니다.
+   * 첫 신고 뒤 작성자가 대상을 수정한 마지막 시각. 리뷰는 별점·본문·사진, 프로필은 강아지 이름·사진 수정, 말풍선은 새 말풍선으로 바꾼 시각입니다. 수정하지 않았거나 대상이 지워졌으면 `null`. 이 기능이 배포되기 전에 바뀐 프로필 이름·사진도 `null`입니다. 조치 가능 여부는 이 값이 아니라 `isModifiedAfterReport`로 정합니다. 수정 뒤 새 신고가 들어왔으면 값이 있어도 조치할 수 있습니다.
    * @nullable
    */
   modifiedAt: string | null;
-  /** 접수 중인 신고가 모두 들어온 뒤 대상이 수정됐는지. `true`면 `availableActions`는 `NO_ACTION`만 있습니다. 수정 뒤 새 신고가 들어오면 `false`로 돌아갑니다. 리뷰는 마지막 접수 신고보다 뒤에 수정됐을 때, 프로필은 지금 이름·사진과 같을 때 들어온 접수 신고가 하나도 없을 때입니다. 이름·사진은 대소문자까지 똑같아야 같다고 봅니다. */
+  /** 이번 접수 회차의 첫 신고 뒤 대상이 수정됐는지. `true`면 `availableActions`는 `NO_ACTION`만 있습니다. 조치 없음으로 처리된 뒤 새 신고로 다시 접수되면 그 새 신고부터 다시 판단합니다. 말풍선은 신고된 말풍선이 만료되기 전에 같은 보호자가 새 말풍선을 올렸을 때입니다. */
   isModifiedAfterReport: boolean;
   /**
    * 이 대상에 들어온 전체 신고(처리된 신고 포함). 최신순이며 첫 번째가 가장 최근 신고입니다.

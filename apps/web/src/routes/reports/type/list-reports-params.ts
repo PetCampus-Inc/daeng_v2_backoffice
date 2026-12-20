@@ -8,13 +8,18 @@
  */
 import type { PageParameter } from '@/type/page-parameter';
 import type { SizeParameter } from '@/type/size-parameter';
+import type { SortParameter } from '@/type/sort-parameter';
 import type { ReportReasonCategory } from './report-reason-category';
 import type { ReportStatus } from './report-status';
 import type { ReportTargetType } from './report-target-type';
 
 export type ListReportsParams = {
   /**
-   * 검색어(부분 일치, 대소문자 무시). 신고 번호, 대상 ID, 신고자·작성자의 이름과 이메일, 신고된 글(리뷰 본문, 말풍선 내용, 강아지 이름)을 찾습니다.
+   * 정렬. `LATEST` 최신순(기본), `OLDEST` 오래된순. 같으면 ID 내림차순
+   */
+  sort?: SortParameter;
+  /**
+   * 검색어(부분 일치, 대소문자 무시). 신고 번호, 대상 ID, 작성자의 이름과 이메일, 신고된 글(리뷰 본문, 말풍선 내용, 강아지 이름)을 찾습니다.
    * 신고 번호와 대상 ID는 화면에 보이는 접두어(`#`, `R-`, `B-`, `D-`)를 붙여도 찾습니다.
    * @maxLength 100
    */
