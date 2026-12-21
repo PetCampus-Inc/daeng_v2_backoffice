@@ -71,7 +71,7 @@ export function availableActionsOf(rows: ReportDetailRows, state: ReportTargetSt
   const { reportCase, target, reports } = rows;
   if (reportCase.status !== 'RECEIVED') return [];
   if (state !== 'VISIBLE' && state !== 'HIDDEN_FROM_REPORTERS') return ['NO_ACTION'];
-  if (isModifiedAfterReport(rows, state)) return ['NO_ACTION'];
+  if (reportCase.targetType !== 'REVIEW' && isModifiedAfterReport(rows, state)) return ['NO_ACTION'];
   switch (reportCase.targetType) {
     case 'REVIEW':
       return ['DELETE_REVIEW', 'NO_ACTION'];
