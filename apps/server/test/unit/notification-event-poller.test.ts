@@ -50,6 +50,18 @@ describe('notification event polling', () => {
     expect(processor.process).toHaveBeenCalledTimes(2);
     expect(client.complete).toHaveBeenCalledTimes(2);
   });
+  test('accepts a new report event and acknowledges it', async () => {
+    const { client, processor, poller } = create();
+    client.list.mockResolvedValue({
+      items: [{ ...event(1), type: 'NEW_REPORT', targetType: 'REPORT', targetId: 10 }],
+      nextAfterId: null,
+    });
+    await poller.poll();
+    expect(processor.process).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'NEW_REPORT', targetType: 'REPORT', targetId: 10 })
+    );
+    expect(client.complete.mock.calls).toEqual([['1']]);
+  });
   test('does not acknowledge unknown schema versions', async () => {
     const { client, processor, poller } = create();
     client.list.mockResolvedValue({ items: [{ ...event(1), schemaVersion: 2 }], nextAfterId: null });

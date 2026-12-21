@@ -13,4 +13,6 @@ export interface CreateTermsVersionRequest {
   effectiveDate?: string;
   /** 약관 본문 블록 JSON입니다. 글자는 100,000자 이하여야 합니다. */
   content: ContentBody;
+  /** 공개하면 기존 회원에게 다시 동의를 받을지 여부입니다. 보내지 않으면 `true`입니다. */
+  reconsentRequired?: boolean;
 }

@@ -4,13 +4,18 @@ import { DatabaseService } from '../database/database.service.js';
 import { isDuplicateEntry } from '../database/errors.js';
 import { members, notifications, processedNotificationEvents, type MemberRole } from '../database/schema.js';
 import { ServiceDatabaseService } from '../service-database/service-database.service.js';
-import { serviceInquiries } from '../service-database/service-schema.js';
+import { serviceInquiries, serviceReportCases } from '../service-database/service-schema.js';
 import type { NotificationEvent } from './notification-events.js';
 
 const messages = {
   NEW_INQUIRY: '새 1:1 문의가 접수되었습니다.',
   ADDITIONAL_INQUIRY: '문의에 사용자가 추가 문의를 남겼습니다.',
   NEW_IDEA: '새 아이디어 제안이 접수되었습니다.',
+} as const;
+const reportMessages = {
+  REVIEW: '새 리뷰 신고가 접수됐어요.',
+  NEIGHBOR_PROFILE: '새 프로필 신고가 접수됐어요.',
+  NEIGHBOR_BUBBLE: '새 말풍선 신고가 접수됐어요.',
 } as const;
 @Injectable()
 export class NotificationEventProcessor {
@@ -22,6 +27,7 @@ export class NotificationEventProcessor {
     // 서비스 DB 조회가 실패하면 처리 기록을 남기기 전에 예외가 나서 이벤트가 재전달된다.
     const inquiryAssigneeId =
       event.type === 'ADDITIONAL_INQUIRY' ? await this.findInquiryAssignee(event.targetId) : null;
+    const reportMessage = event.type === 'NEW_REPORT' ? await this.findReportMessage(event.targetId) : null;
     try {
       await this.database.db.transaction(async (tx) => {
         await tx.insert(processedNotificationEvents).values({ eventId: event.eventId });
@@ -43,7 +49,7 @@ export class NotificationEventProcessor {
           if (!actor?.displayName || !actor.jobRole) throw new Error('Notification actor profile is unavailable');
           message = `${actor.displayName} · ${actor.jobRole}님이 문의의 담당자를 변경했습니다.`;
         } else {
-          message = messages[event.type];
+          message = event.type === 'NEW_REPORT' ? reportMessage! : messages[event.type];
           const roles: MemberRole[] =
             event.type === 'NEW_IDEA' ? ['SUPER_ADMIN', 'OPERATOR', 'VIEWER'] : ['SUPER_ADMIN', 'OPERATOR'];
           // 추가 문의는 담당자가 활성이면 담당자와 최고 관리자에게만 보낸다. 담당자가 없거나 비활성이면 전원에게 보낸다.
@@ -100,5 +106,14 @@ export class NotificationEventProcessor {
       .where(eq(serviceInquiries.id, inquiryId))
       .limit(1);
     return row?.assigneeMemberId ?? null;
+  }
+
+  private async findReportMessage(reportCaseId: number): Promise<string> {
+    const [row] = await this.service.db
+      .select({ targetType: serviceReportCases.targetType })
+      .from(serviceReportCases)
+      .where(eq(serviceReportCases.id, reportCaseId))
+      .limit(1);
+    return row ? (reportMessages[row.targetType] ?? '새 신고가 접수됐어요.') : '새 신고가 접수됐어요.';
   }
 }

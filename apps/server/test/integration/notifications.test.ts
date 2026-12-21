@@ -25,6 +25,11 @@ const eventIds = [
   '9007199254740009',
   '9007199254740010',
   '9007199254740011',
+  '9007199254740012',
+  '9007199254740013',
+  '9007199254740014',
+  '9007199254740015',
+  '9007199254740016',
 ];
 const event = {
   eventId: eventIds[0]!,
@@ -302,6 +307,84 @@ describe.skipIf(!hasDatabase)('notification storage and processing', () => {
       const e = additional(eventIds[10]!, 2_000_000_000);
       await processor.process(e);
       expect(await recipientsOf(e.eventId, ids)).toContain(otherId);
+    });
+  });
+
+  describe('new report', () => {
+    const report = (eventId: string, targetId: number) => ({
+      ...event,
+      eventId,
+      type: 'NEW_REPORT' as const,
+      targetType: 'REPORT' as const,
+      targetId,
+    });
+    let ids: { admin: number; operator: number; viewer: number; inactive: number };
+    beforeAll(async () => {
+      const accounts = [
+        { email: `${run}-report-admin@example.com`, role: 'SUPER_ADMIN' as const, status: 'ACTIVE' as const },
+        { email: `${run}-report-operator@example.com`, role: 'OPERATOR' as const, status: 'ACTIVE' as const },
+        { email: `${run}-report-viewer@example.com`, role: 'VIEWER' as const, status: 'ACTIVE' as const },
+        { email: `${run}-report-inactive@example.com`, role: 'OPERATOR' as const, status: 'INACTIVE' as const },
+      ];
+      await db.db.insert(members).values(accounts);
+      const rows = await db.db
+        .select()
+        .from(members)
+        .where(
+          inArray(
+            members.email,
+            accounts.map(({ email }) => email)
+          )
+        );
+      const idOf = (name: string) => rows.find((m) => m.email === `${run}-report-${name}@example.com`)!.id;
+      ids = { admin: idOf('admin'), operator: idOf('operator'), viewer: idOf('viewer'), inactive: idOf('inactive') };
+    });
+    afterAll(async () => {
+      if (!ids) return;
+      await db.db.delete(notifications).where(inArray(notifications.recipientId, Object.values(ids)));
+      await db.db.delete(members).where(inArray(members.id, Object.values(ids)));
+    });
+    const storedOf = async (eventId: string) =>
+      (await db.db.select().from(notifications).where(eq(notifications.eventId, eventId))).filter((row) =>
+        Object.values(ids).includes(row.recipientId)
+      );
+
+    test.each([
+      ['REVIEW', 11, '새 리뷰 신고가 접수됐어요.'],
+      ['NEIGHBOR_PROFILE', 12, '새 프로필 신고가 접수됐어요.'],
+      ['NEIGHBOR_BUBBLE', 13, '새 말풍선 신고가 접수됐어요.'],
+    ])('%s goes once to active super admins and operators', async (targetType, index, message) => {
+      const caseId = await fixture.addReportCase(targetType, Date.now());
+      const e = report(eventIds[index]!, caseId);
+      await processor.process(e);
+      await processor.process(e);
+      const stored = await storedOf(e.eventId);
+      expect(stored.map((row) => row.recipientId).sort()).toEqual([ids.admin, ids.operator].sort());
+      for (const row of stored)
+        expect(row).toMatchObject({ kind: 'NEW_REPORT', targetType: 'REPORT', targetId: caseId, message });
+    });
+
+    test('a missing report still notifies with a generic message', async () => {
+      const e = report(eventIds[14]!, 2_000_000_000);
+      await processor.process(e);
+      const stored = await storedOf(e.eventId);
+      expect(stored).toHaveLength(2);
+      expect(stored[0]!.message).toBe('새 신고가 접수됐어요.');
+    });
+
+    test('a failed report lookup leaves the event unprocessed for redelivery', async () => {
+      const broken = {
+        db: {
+          select: () => {
+            throw new Error('service database unavailable');
+          },
+        },
+      } as unknown as ServiceDatabaseService;
+      const e = report(eventIds[15]!, 1);
+      await expect(new NotificationEventProcessor(db, broken).process(e)).rejects.toThrow('unavailable');
+      expect(
+        await db.db.select().from(processedNotificationEvents).where(eq(processedNotificationEvents.eventId, e.eventId))
+      ).toHaveLength(0);
     });
   });
 });

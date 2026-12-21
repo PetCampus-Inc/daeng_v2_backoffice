@@ -54,3 +54,11 @@ export const serviceIdeas = mysqlTable('idea_suggestion', {
   content: text('content').notNull(),
   createdAt: datetime('created_at', { fsp: 6, mode: 'string' }).notNull(),
 });
+
+export const SERVICE_REPORT_TARGET_TYPES = ['REVIEW', 'NEIGHBOR_PROFILE', 'NEIGHBOR_BUBBLE'] as const;
+export type ServiceReportTargetType = (typeof SERVICE_REPORT_TARGET_TYPES)[number];
+
+export const serviceReportCases = mysqlTable('report_case', {
+  id: bigint('id', { mode: 'number' }).primaryKey(),
+  targetType: varchar('target_type', { length: 20 }).notNull().$type<ServiceReportTargetType>(),
+});

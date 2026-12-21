@@ -1,5 +1,4 @@
 import {
-  createParser,
   parseAsInteger,
   parseAsString,
   parseAsStringLiteral,
@@ -7,17 +6,8 @@ import {
   type inferParserType,
   type Nullable,
 } from 'nuqs';
+import { parseAsDateText } from '@/util/date-text';
 import { HISTORY_PERIODS, HISTORY_TARGET_TYPES, type HistoryListParams } from '../type/history-ui';
-
-/** 주소의 날짜는 실제로 있는 `YYYY-MM-DD`만 받는다. 그 밖의 값은 비운 것으로 본다. */
-const parseAsDateText = createParser({
-  parse: (value) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-    const date = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
-  },
-  serialize: (value: string) => value,
-});
 
 const HISTORY_LIST_SEARCH_PARAMS = {
   period: parseAsStringLiteral(HISTORY_PERIODS).withDefault('all'),

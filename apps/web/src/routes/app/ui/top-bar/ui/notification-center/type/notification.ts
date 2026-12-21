@@ -15,7 +15,7 @@ export interface Notification {
   /** 서버가 만든 알림 문구입니다(예: 「{표시명 · 직무}님이 문의의 담당자를 변경했습니다.」). */
   message: string;
   targetType: NotificationTargetType;
-  /** 이동할 문의 ID 또는 제안 ID */
+  /** 이동할 문의 ID, 제안 ID 또는 신고 번호 */
   targetId: number;
   createdAt: string;
   /**

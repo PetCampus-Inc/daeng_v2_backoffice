@@ -42,6 +42,14 @@ export const notificationEventSchema = z.discriminatedUnion('type', [
     previousAssigneeId: z.null(),
     actorMemberId: z.null(),
   }),
+  z.object({
+    ...eventFields,
+    type: z.literal('NEW_REPORT'),
+    targetType: z.literal('REPORT'),
+    messageId: z.null(),
+    previousAssigneeId: z.null(),
+    actorMemberId: z.null(),
+  }),
 ]);
 export type NotificationEvent = z.infer<typeof notificationEventSchema>;
 export const eventPageSchema = z.object({

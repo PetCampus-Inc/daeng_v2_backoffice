@@ -8,7 +8,7 @@
  */
 
 /**
- * 약관 종류. `SERVICE_TERMS` 서비스 이용약관, `PRIVACY_POLICY` 개인정보 처리방침, `LOCATION_TERMS` 위치기반서비스 이용약관
+ * 약관 종류. `SERVICE_TERMS` 서비스 이용약관, `PRIVACY_POLICY` 개인정보 처리방침, `LOCATION_TERMS` 위치기반서비스 이용약관, `ANALYTICS_CONSENT` 서비스 이용 분석 동의(회원이 켜고 끌 수 있는 선택 동의 문서)
  */
 export type TermsKind = (typeof TermsKind)[keyof typeof TermsKind];
 
@@ -16,4 +16,5 @@ export const TermsKind = {
   SERVICE_TERMS: 'SERVICE_TERMS',
   PRIVACY_POLICY: 'PRIVACY_POLICY',
   LOCATION_TERMS: 'LOCATION_TERMS',
+  ANALYTICS_CONSENT: 'ANALYTICS_CONSENT',
 } as const;

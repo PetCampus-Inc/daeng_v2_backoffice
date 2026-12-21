@@ -8,7 +8,7 @@ export type PageInfo = {
   roles: readonly Role[];
 };
 
-/** 최고 관리자·운영자만 보는 화면(1:1 문의). */
+/** 최고 관리자·운영자만 보는 화면(1:1 문의, 신고 관리). */
 const STAFF_ROLES = ['SUPER_ADMIN', 'OPERATOR'] as const satisfies readonly Role[];
 /** 최고 관리자만 보는 화면(변경 이력, 팀원·권한). */
 const SUPER_ADMIN_ROLES = ['SUPER_ADMIN'] as const satisfies readonly Role[];
@@ -20,6 +20,7 @@ export const PAGES = {
   kindergartens: { path: '/kindergartens', title: '유치원', roles: ROLES },
   ownerVerifications: { path: '/owner-verifications', title: '원장 인증 현황', roles: ROLES },
   inquiries: { path: '/inquiries', title: '1:1 문의', roles: STAFF_ROLES },
+  reports: { path: '/reports', title: '신고 관리', roles: STAFF_ROLES },
   ideas: { path: '/ideas', title: '아이디어 제안', roles: ROLES },
   notices: { path: '/notices', title: '앱 공지', roles: ROLES },
   terms: { path: '/terms', title: '이용약관', roles: ROLES },

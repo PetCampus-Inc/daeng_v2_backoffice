@@ -9,7 +9,7 @@ export const getNotificationText = ({
 }: Pick<Notification, 'message' | 'targetType' | 'targetId'>) =>
   `${message} ${NOTIFICATION_TARGET_LABELS[targetType]} #${targetId}`;
 
-/** 알림이 가리키는 문의·제안의 상세 화면 주소. */
+/** 알림이 가리키는 문의·제안·신고의 상세 화면 주소. */
 export const getNotificationPath = ({ targetType, targetId }: Pick<Notification, 'targetType' | 'targetId'>) =>
   `/${NOTIFICATION_TARGET_PATHS[targetType]}/${targetId}`;
 

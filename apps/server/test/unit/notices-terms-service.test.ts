@@ -150,6 +150,39 @@ describe('platform content Java translation', () => {
   });
 });
 
+describe('analytics consent terms kind and reconsent flag', () => {
+  const page = (items: unknown[]) => ({ items, page: 0, size: 100, totalElements: items.length, totalPages: 1 });
+  const content = { schemaVersion: 1, blocks: [] };
+
+  test('maps the analytics consent kind to the Java type in both directions', async () => {
+    const item = { ...terms, type: 'ANALYTICS_CONSENT', status: 'PUBLISHED' };
+    const { terms: service, requestJava } = setup([page([item])]);
+    const result = await service.listVersions('ANALYTICS_CONSENT');
+    expect(requestJava.mock.calls[0]![1]).toContain('/types/ANALYTICS_CONSENT/versions');
+    expect(result).toMatchObject([{ kind: 'ANALYTICS_CONSENT' }]);
+  });
+  test('passes reconsentRequired to Java only when it is given on create', async () => {
+    const item = { ...terms, type: 'ANALYTICS_CONSENT' };
+    const { terms: service, requestJava } = setup([item, item]);
+    await service.create('ANALYTICS_CONSENT', { content, reconsentRequired: false });
+    await service.create('ANALYTICS_CONSENT', { content });
+    expect(requestJava.mock.calls[0]![2]).toMatchObject({ reconsentRequired: false });
+    expect(requestJava.mock.calls[1]![2]).not.toHaveProperty('reconsentRequired');
+  });
+  test('passes reconsentRequired to Java only when it is given on update', async () => {
+    const { terms: service, requestJava } = setup([terms, terms]);
+    await service.update(7, { version: 2, reconsentRequired: true });
+    await service.update(7, { version: 2, effectiveDate: '2026-11-20' });
+    expect(requestJava.mock.calls[0]![2]).toMatchObject({ reconsentRequired: true, rowVersion: 2 });
+    expect(requestJava.mock.calls[1]![2]).not.toHaveProperty('reconsentRequired');
+  });
+  test('returns reconsentRequired on the detail and defaults to true when Java omits it', async () => {
+    const { terms: service } = setup([{ ...terms, reconsentRequired: false }, page([terms]), terms, page([terms])]);
+    expect(await service.get(7)).toMatchObject({ reconsentRequired: false });
+    expect(await service.get(7)).toMatchObject({ reconsentRequired: true });
+  });
+});
+
 test('keeps a successful publication when change log storage fails', async () => {
   const { notices, transaction, requestJava } = setup([
     notice,

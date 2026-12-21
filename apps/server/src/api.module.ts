@@ -7,6 +7,7 @@ import { IdeasModule } from './ideas/ideas.module.js';
 import { InquiriesModule } from './inquiries/inquiries.module.js';
 import { NoticesModule } from './notices/notices.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { ServiceAdminModule } from './service-admin/service-admin.module.js';
 import { TeamMembersModule } from './team-members/team-members.module.js';
 import { TermsModule } from './terms/terms.module.js';
@@ -20,6 +21,7 @@ const FEATURE_MODULES = [
   AccountModule,
   TeamMembersModule,
   InquiriesModule,
+  ReportsModule,
   IdeasModule,
   NoticesModule,
   TermsModule,

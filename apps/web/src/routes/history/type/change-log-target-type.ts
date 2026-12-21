@@ -8,12 +8,13 @@
  */
 
 /**
- * 변경 이력의 대상 종류. `INQUIRY` 문의, `NOTICE` 공지, `TERMS_VERSION` 약관 버전, `ACCOUNT` 팀원 계정
+ * 변경 이력의 대상 종류. `INQUIRY` 문의, `REPORT` 신고, `NOTICE` 공지, `TERMS_VERSION` 약관 버전, `ACCOUNT` 팀원 계정
  */
 export type ChangeLogTargetType = (typeof ChangeLogTargetType)[keyof typeof ChangeLogTargetType];
 
 export const ChangeLogTargetType = {
   INQUIRY: 'INQUIRY',
+  REPORT: 'REPORT',
   NOTICE: 'NOTICE',
   TERMS_VERSION: 'TERMS_VERSION',
   ACCOUNT: 'ACCOUNT',

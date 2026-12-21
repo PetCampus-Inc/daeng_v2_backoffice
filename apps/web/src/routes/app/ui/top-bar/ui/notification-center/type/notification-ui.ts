@@ -7,10 +7,12 @@ export const NOTIFICATION_PAGE_SIZE = 20;
 export const NOTIFICATION_TARGET_LABELS: Record<NotificationTargetType, string> = {
   [NotificationTargetType.INQUIRY]: '문의',
   [NotificationTargetType.IDEA]: '제안',
+  [NotificationTargetType.REPORT]: '신고',
 };
 
 /** 알림 대상 종류별 상세 화면 주소의 앞부분. */
 export const NOTIFICATION_TARGET_PATHS: Record<NotificationTargetType, string> = {
   [NotificationTargetType.INQUIRY]: 'inquiries',
   [NotificationTargetType.IDEA]: 'ideas',
+  [NotificationTargetType.REPORT]: 'reports',
 };

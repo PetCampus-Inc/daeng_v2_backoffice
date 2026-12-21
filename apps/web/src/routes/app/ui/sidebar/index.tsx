@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
 
 import { cn } from '@/util/cn';
@@ -8,6 +9,7 @@ import type { Role } from '@/type/role';
 
 import { visibleMenu, type MenuItem } from '@/routes/app/util/menu';
 import { useGetServiceOverview } from '@/routes/home/api/use-home';
+import { reportCountsQueryOptions } from '@/routes/reports/api/report-query';
 
 /** 메뉴 항목 공통 모양. 본문 600 진한 글자, 모서리 8. */
 const itemClassName =
@@ -109,6 +111,7 @@ function SidebarItem({
     >
       {item.page.title}
       {item.page.path === PAGES.ownerVerifications.path && <VerificationCountBadge />}
+      {item.page.path === PAGES.reports.path && <ReportCountBadge />}
     </NavLink>
   );
 }
@@ -123,10 +126,22 @@ function VerificationCountBadge() {
   const count = stats
     ? formatCount(getVerificationSummary(stats.verificationCounts, stats.revokedOwners).inProgress)
     : null;
+  return <MenuCountBadge count={count} label='인증 진행 중' />;
+}
+
+/** '신고 관리' 메뉴의 주황 배지. 접수 중인 신고 대상 수이며 상태 탭과 같은 요청을 함께 쓴다. 불러오는 중·실패면 `—`. */
+function ReportCountBadge() {
+  const countsQuery = useQuery(reportCountsQueryOptions());
+  const count = countsQuery.data ? formatCount(countsQuery.data.received) : null;
+  return <MenuCountBadge count={count} label='접수 중인 신고' />;
+}
+
+/** 메뉴 오른쪽 끝의 주황 숫자 배지. 화면 낭독기에는 `, {label} {count}건`(값이 없으면 `, {label} 수 없음`)으로 읽힌다. */
+function MenuCountBadge({ count, label }: { count: string | null; label: string }) {
   return (
     <span className='ml-auto min-w-[22px] rounded-kd-full bg-kd-primary px-[7px] py-0.5 text-center text-kd-caption font-semibold text-kd-primary-foreground tabular-nums'>
       <span aria-hidden>{count ?? '—'}</span>
-      <span className='sr-only'>{count === null ? ', 인증 진행 중 수 없음' : `, 인증 진행 중 ${count}건`}</span>
+      <span className='sr-only'>{count === null ? `, ${label} 수 없음` : `, ${label} ${count}건`}</span>
     </span>
   );
 }

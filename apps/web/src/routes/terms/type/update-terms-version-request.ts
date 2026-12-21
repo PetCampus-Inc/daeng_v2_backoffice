@@ -15,6 +15,8 @@ export interface UpdateTermsVersionRequest {
    */
   effectiveDate?: string | null;
   content?: ContentBody;
+  /** 초안에서만 바꿀 수 있습니다. 보내지 않으면 유지합니다. */
+  reconsentRequired?: boolean;
   /**
    * 화면을 열 때 받은 `version`
    * @minimum 0
