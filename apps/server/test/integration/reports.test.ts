@@ -579,7 +579,7 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
       expect((await detail(bubble.caseId)).current).toBeNull();
     });
 
-    test('a review edited after the first pending report only allows no action until a new round starts', async () => {
+    test('a review edited after the first pending report can still be deleted', async () => {
       const target = await addReviewCase();
       const firstId = await addReviewReport(target, reporterA, 'OTHER', kst('2026-10-01 10:00:00'));
       await fixture.update('kindergarten_app_review', target.reviewId, { updated_at: kst('2026-10-02 10:00:00') });
@@ -587,13 +587,13 @@ describe.skipIf(!hasDatabase)('report operations (real database, fake Java)', ()
         targetState: 'VISIBLE',
         modifiedAt: '2026-10-02T01:00:00.000Z',
         isModifiedAfterReport: true,
-        availableActions: ['NO_ACTION'],
+        availableActions: ['DELETE_REVIEW', 'NO_ACTION'],
       });
 
       const secondId = await addReviewReport(target, reporterB, 'OTHER', kst('2026-10-03 10:00:00'));
       expect(await detail(target.caseId)).toMatchObject({
         isModifiedAfterReport: true,
-        availableActions: ['NO_ACTION'],
+        availableActions: ['DELETE_REVIEW', 'NO_ACTION'],
       });
 
       const historyId = await addHandled(target.caseId, 'NO_ACTION', kst('2026-10-03 11:00:00'));

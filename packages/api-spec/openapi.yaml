@@ -2947,9 +2947,10 @@ components:
         isModifiedAfterReport:
           type: boolean
           description: >-
-            이번 접수 회차의 첫 신고 뒤 대상이 수정됐는지. `true`면 `availableActions`는 `NO_ACTION`만 있습니다. 조치
-            없음으로 처리된 뒤 새 신고로 다시 접수되면 그 새 신고부터 다시 판단합니다. 말풍선은 신고된 말풍선이 만료되기
-            전에 같은 보호자가 새 말풍선을 올렸을 때입니다.
+            이번 접수 회차의 첫 신고 뒤 대상이 수정됐는지. 리뷰가 아닌 대상은 `true`면 `availableActions`가
+            `NO_ACTION`만 있고, 리뷰는 `true`여도 `DELETE_REVIEW`를 고를 수 있습니다. 조치 없음으로 처리된 뒤 새 신고로
+            다시 접수되면 그 새 신고부터 다시 판단합니다. 말풍선은 신고된 말풍선이 만료되기 전에 같은 보호자가 새
+            말풍선을 올렸을 때입니다.
         reports:
           type: array
           description: 이 대상에 들어온 전체 신고(처리된 신고 포함). 최신순이며 첫 번째가 가장 최근 신고입니다.
@@ -2974,7 +2975,7 @@ components:
           description: |-
             지금 고를 수 있는 조치. 처리가 끝났으면 빈 배열입니다.
             대상이 만료됐거나 작성자가 지웠거나 노출을 껐으면 `NO_ACTION`만 있고, 화면에는 대상 유형의 조치를 모두 보여 주되 여기에 없는 것은 비활성화합니다.
-            신고 뒤 수정됐으면(`isModifiedAfterReport`) 화면에도 조치 없음만 보여 줍니다.
+            리뷰가 아닌 대상이 신고 뒤 수정됐으면(`isModifiedAfterReport`) 화면에도 조치 없음만 보여 줍니다. 리뷰는 수정돼도 삭제할 수 있습니다.
           items:
             $ref: '#/components/schemas/ReportAction'
         pendingReportCount:
