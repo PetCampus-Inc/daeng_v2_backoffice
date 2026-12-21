@@ -2975,7 +2975,7 @@ components:
           description: |-
             지금 고를 수 있는 조치. 처리가 끝났으면 빈 배열입니다.
             대상이 만료됐거나 작성자가 지웠거나 노출을 껐으면 `NO_ACTION`만 있고, 화면에는 대상 유형의 조치를 모두 보여 주되 여기에 없는 것은 비활성화합니다.
-            리뷰가 아닌 대상이 신고 뒤 수정됐으면(`isModifiedAfterReport`) 화면에도 조치 없음만 보여 줍니다. 리뷰는 수정돼도 삭제할 수 있습니다.
+            리뷰는 신고 뒤 수정돼도 `DELETE_REVIEW`를 고를 수 있고, 말풍선·프로필은 신고 뒤 수정되면(`isModifiedAfterReport`) `NO_ACTION`만 있습니다.
           items:
             $ref: '#/components/schemas/ReportAction'
         pendingReportCount:

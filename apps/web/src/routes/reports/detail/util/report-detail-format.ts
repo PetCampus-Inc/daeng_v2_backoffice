@@ -134,17 +134,16 @@ const NO_ACTION_TARGET_SUBJECTS: Record<ReportTargetType, string> = {
 
 /**
  * 처리하기 카드에 보여 줄 조치 선택지(명세 `ReportDetail.availableActions`).
- * - 리뷰가 아닌 대상이 신고 뒤 수정됐으면 조치 없음만 보여 준다. 리뷰는 수정돼도 삭제할 수 있다.
+ * - 신고 뒤 수정됐으면 조치 없음만 보여 준다.
  * - 그 밖에는 대상 유형의 조치를 모두 보여 주고, 지금 고를 수 없는 조치는 비활성화한다.
  * - 조치 없음만 고를 수 있으면 조치 없음 설명을 '판단 기록을 남긴다'로 바꾼다.
  */
 export function getActionOptions(
   report: Pick<ReportDetail, 'targetType' | 'targetState' | 'availableActions' | 'isModifiedAfterReport'>
 ): ReportActionOption[] {
-  const actions =
-    report.isModifiedAfterReport && report.targetType !== ReportTargetType.REVIEW
-      ? [ReportAction.NO_ACTION]
-      : REPORT_ACTIONS_BY_TARGET_TYPE[report.targetType];
+  const actions = report.isModifiedAfterReport
+    ? [ReportAction.NO_ACTION]
+    : REPORT_ACTIONS_BY_TARGET_TYPE[report.targetType];
   const isOnlyNoAction = report.availableActions.every((action) => action === ReportAction.NO_ACTION);
   return actions.map((action) => {
     const isDisabled = !report.availableActions.includes(action);
