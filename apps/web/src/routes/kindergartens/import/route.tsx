@@ -6,6 +6,7 @@ import { Button } from '@/ui/atoms/button';
 import { Card } from '@/ui/atoms/card';
 import { Input } from '@/ui/atoms/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/atoms/table';
+import { useLeaveGuard } from '@/store/leave-guard';
 import { ConfirmDialog } from '@/ui/molecules/confirm-dialog';
 import { cn } from '@/util/cn';
 import { formatDocumentTitle } from '@/util/page-config';
@@ -36,16 +37,30 @@ function WarningMark({ warnings }: { warnings: KindergartenWarning[] }) {
 /** 기획자가 로컬 수집한 유치원 JSON을 올려 표로 검수하고 반영하는 화면. */
 export default function KindergartenImportRoute() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const existingScanIdRef = useRef(0);
   const [fileName, setFileName] = useState('');
   const [rows, setRows] = useState<CollectedKindergarten[]>([]);
   const [excludedRowIds, setExcludedRowIds] = useState<ReadonlySet<string>>(new Set());
   const [existingPlaceIds, setExistingPlaceIds] = useState<ReadonlySet<string>>(new Set());
   const [existingNotice, setExistingNotice] = useState('');
+  const [isExistingScanPending, setIsExistingScanPending] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
   const [isWarningsOnly, setIsWarningsOnly] = useState(false);
   const [duplicatePolicy, setDuplicatePolicy] = useState<DuplicatePolicy>('SKIP');
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [importedSummary, setImportedSummary] = useState('');
   const importMutation = useImportKindergartens();
+
+  useLeaveGuard({
+    isDirty,
+    description: '검수 중인 수정·제외 내용을 버립니다.',
+    discard: () => {
+      setRows([]);
+      setFileName('');
+      setExcludedRowIds(new Set());
+      setIsDirty(false);
+    },
+  });
 
   const duplicatePlaceIds = useMemo(() => findDuplicatePlaceIds(rows), [rows]);
   const warningsByRowId = useMemo(() => {
@@ -71,9 +86,13 @@ export default function KindergartenImportRoute() {
       setFileName(file.name);
       setExcludedRowIds(new Set());
       setImportedSummary('');
+      setIsDirty(false);
+      const scanId = ++existingScanIdRef.current;
+      setIsExistingScanPending(true);
       setExistingNotice('기존 등록 데이터와 중복을 확인하는 중입니다.');
       try {
         const { placeIds, isTruncated } = await getExistingPlaceIds();
+        if (scanId !== existingScanIdRef.current) return;
         setExistingPlaceIds(placeIds);
         setExistingNotice(
           isTruncated
@@ -81,8 +100,11 @@ export default function KindergartenImportRoute() {
             : ''
         );
       } catch {
+        if (scanId !== existingScanIdRef.current) return;
         setExistingPlaceIds(new Set());
         setExistingNotice('기존 등록 데이터 조회에 실패해 중복 확인을 못 했습니다. 반영 시 서버가 다시 확인합니다.');
+      } finally {
+        if (scanId === existingScanIdRef.current) setIsExistingScanPending(false);
       }
     } catch (error) {
       toast.error(error instanceof Error ? `JSON을 읽지 못했습니다. ${error.message}` : 'JSON을 읽지 못했습니다.');
@@ -90,10 +112,12 @@ export default function KindergartenImportRoute() {
   };
 
   const handleEditCell = (rowId: string, field: EditableField, value: string) => {
+    setIsDirty(true);
     setRows((previous) => previous.map((row) => (row.rowId === rowId ? { ...row, [field]: value } : row)));
   };
 
   const handleToggleExcluded = (rowId: string, isExcluded: boolean) => {
+    setIsDirty(true);
     setExcludedRowIds((previous) => {
       const next = new Set(previous);
       if (isExcluded) next.add(rowId);
@@ -103,6 +127,7 @@ export default function KindergartenImportRoute() {
   };
 
   const handleImport = () => {
+    if (isExistingScanPending) return;
     importMutation.mutate(
       {
         fileName,
@@ -115,6 +140,7 @@ export default function KindergartenImportRoute() {
       {
         onSuccess: (result) => {
           setIsConfirmOpen(false);
+          setIsDirty(false);
           setImportedSummary(
             `반영 완료: 요청 ${result.requestedCount}건, 신규 ${result.importedCount}건, 덮어씀 ${result.overwrittenCount}건, 건너뜀 ${result.skippedCount}건, ⚠️ 포함 ${result.warningCount}건 (이력 ID ${result.importId})`
           );
@@ -204,10 +230,10 @@ export default function KindergartenImportRoute() {
               </label>
               <Button
                 type='button'
-                disabled={targetRows.length === 0 || importMutation.isPending}
+                disabled={targetRows.length === 0 || importMutation.isPending || isExistingScanPending}
                 onClick={() => setIsConfirmOpen(true)}
               >
-                전체 반영
+                {isExistingScanPending ? '중복 확인 중…' : '전체 반영'}
               </Button>
             </>
           )}
@@ -294,7 +320,7 @@ export default function KindergartenImportRoute() {
         description={`반영 대상 ${targetRows.length}건 중 ⚠️가 있는 건이 ${targetWarningCount}건입니다. ⚠️가 있어도 그대로 반영되며, 경고 이력은 함께 저장됩니다. 중복은 ${duplicatePolicy === 'OVERWRITE' ? '덮어씁니다' : '건너뜁니다'}.`}
         cancelLabel='취소'
         confirmLabel='반영'
-        areButtonsDisabled={importMutation.isPending}
+        areButtonsDisabled={importMutation.isPending || isExistingScanPending}
         closeOnConfirm={false}
         onConfirm={handleImport}
       />
