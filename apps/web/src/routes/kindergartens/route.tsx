@@ -1,6 +1,7 @@
 import { useRetainedList } from '@/api/use-retained-list';
 import { RetainedListError } from '@/ui/molecules/retained-list-error';
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import { useAuthStore } from '@/store/auth';
 import { Button } from '@/ui/atoms/button';
 import { Card } from '@/ui/atoms/card';
@@ -79,7 +80,12 @@ export default function KindergartensRoute() {
           <h1 className='text-kd-title-1'>유치원 관리</h1>
           <p className='mt-1 text-kd-sub text-kd-foreground-muted'>등록된 유치원과 운영 상태를 관리합니다.</p>
         </div>
-        <ReadOnlyDbBadge />
+        <div className='flex items-center gap-2'>
+          <ReadOnlyDbBadge />
+          <Button asChild>
+            <Link to='/kindergartens/import'>수집 데이터 업로드</Link>
+          </Button>
+        </div>
       </div>
       <Card className='mt-6 gap-0 overflow-hidden' aria-busy={kindergartensQuery.isFetching}>
         <div role='group' aria-label='운영 상태 필터' className='flex border-b border-kd-border px-4'>

@@ -49,6 +49,11 @@ export const router = createBrowserRouter([
             handle: createPageHandle(PAGES.kindergartens),
           },
           {
+            path: `${PAGES.kindergartens.path}/import`,
+            lazy: async () => ({ Component: (await import('./routes/kindergartens/import/route.tsx')).default }),
+            handle: createPageHandle(PAGES.kindergartens),
+          },
+          {
             path: PAGES.ownerVerifications.path,
             Component: OwnerVerificationsRoute,
             handle: createPageHandle(PAGES.ownerVerifications),
