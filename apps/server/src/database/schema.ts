@@ -4,6 +4,7 @@ import {
   datetime,
   index,
   int,
+  json,
   mysqlEnum,
   mysqlTable,
   uniqueIndex,
@@ -156,5 +157,55 @@ export const notifications = mysqlTable(
     uniqueIndex('uq_notification_event_recipient').on(table.eventId, table.recipientId),
     index('idx_notification_recipient_created').on(table.recipientId, table.createdAt, table.id),
     index('idx_notification_recipient_read').on(table.recipientId, table.readAt),
+  ]
+);
+
+export const KINDERGARTEN_IMPORT_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED'] as const;
+export const KINDERGARTEN_IMPORT_POLICIES = ['SKIP', 'OVERWRITE'] as const;
+export const KINDERGARTEN_IMPORT_ITEM_RESULTS = ['IMPORTED', 'OVERWRITTEN', 'SKIPPED'] as const;
+
+/**
+ * 유치원 수집 데이터 반영 이력. 누가·언제·어느 파일을 반영했는지와 건수를 남긴다.
+ * 지도 반영(Java 내부 API)이 실패해도 이력은 FAILED로 남겨 재시도·추적에 쓴다.
+ */
+export const kindergartenImports = mysqlTable(
+  'kindergarten_import',
+  {
+    id: bigint('id', { mode: 'number' }).autoincrement().primaryKey(),
+    fileName: varchar('file_name', { length: 255 }).notNull(),
+    duplicatePolicy: mysqlEnum('duplicate_policy', KINDERGARTEN_IMPORT_POLICIES).notNull(),
+    status: mysqlEnum('status', KINDERGARTEN_IMPORT_STATUSES).notNull().default('PENDING'),
+    actorMemberId: int('actor_member_id').notNull(),
+    actorEmail: varchar('actor_email', { length: 320 }).notNull(),
+    requestedCount: int('requested_count').notNull(),
+    importedCount: int('imported_count').notNull(),
+    overwrittenCount: int('overwritten_count').notNull(),
+    skippedCount: int('skipped_count').notNull(),
+    warningCount: int('warning_count').notNull(),
+    failureReason: varchar('failure_reason', { length: 255 }),
+    createdAt: datetime('created_at', { fsp: 3 })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    completedAt: datetime('completed_at', { fsp: 3 }),
+  },
+  (table) => [index('idx_kindergarten_import_created_at').on(table.createdAt)]
+);
+
+/** 반영 항목 원본과 검수 경고 이력. 경고가 있어도 반영하며, 나중에 경고만 골라 보완할 수 있게 남긴다. */
+export const kindergartenImportItems = mysqlTable(
+  'kindergarten_import_item',
+  {
+    id: bigint('id', { mode: 'number' }).autoincrement().primaryKey(),
+    importId: bigint('import_id', { mode: 'number' })
+      .notNull()
+      .references(() => kindergartenImports.id, { onDelete: 'cascade' }),
+    placeId: varchar('place_id', { length: 64 }),
+    result: mysqlEnum('result', KINDERGARTEN_IMPORT_ITEM_RESULTS).notNull(),
+    warningCodes: json('warning_codes').$type<string[]>().notNull(),
+    data: json('data').$type<Record<string, unknown>>().notNull(),
+  },
+  (table) => [
+    index('idx_kindergarten_import_item_import').on(table.importId),
+    index('idx_kindergarten_import_item_place').on(table.placeId),
   ]
 );

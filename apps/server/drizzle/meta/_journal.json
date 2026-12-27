@@ -50,6 +50,13 @@
       "when": 1793954293484,
       "tag": "0006_add_change_log_job_role",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1798381446410,
+      "tag": "0007_kindergarten_import",
+      "breakpoints": true
     }
   ]
 }
