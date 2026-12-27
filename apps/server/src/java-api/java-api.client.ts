@@ -48,6 +48,18 @@ export class JavaApiClient {
     return this.request('POST', `/${inquiryId}/replies`, { memberId, body });
   }
 
+  /**
+   * 수집 유치원 지도 반영. Java가 Redis 적재와 재기동 생존(info_new 원본 갱신 또는 로더 통합)을 책임진다.
+   * 엔드포인트 스펙은 docs/work/kindergarten-import-review.md 참고.
+   */
+  async importKindergartens(body: {
+    importId: string;
+    duplicatePolicy: 'SKIP' | 'OVERWRITE';
+    items: { placeId: string | null; data: Record<string, unknown> }[];
+  }): Promise<void> {
+    await this.requestJava('POST', '/api/v0/platform-admin/kindergarten-imports', body);
+  }
+
   private async request(method: string, path: string, body?: unknown): Promise<InquiryOperation> {
     const payload = await this.requestJava(method, `/api/v0/platform-admin/inquiries${path}`, body, KNOWN_ERRORS);
     const previous = (payload as { data?: { previousAssigneeId?: unknown } } | undefined)?.data?.previousAssigneeId;

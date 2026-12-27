@@ -1,11 +1,15 @@
-import { Controller, Get, Inject, Query } from '@nestjs/common';
-import { Roles } from '../auth/decorators.js';
+import { Body, Controller, Get, HttpCode, Inject, Post, Query } from '@nestjs/common';
+import { CurrentMember, Roles } from '../auth/decorators.js';
+import type { MemberRow } from '../database/schema.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { KindergartenImportService } from './kindergarten-import.service.js';
 import {
+  kindergartenImportSchema,
   membersQuerySchema,
   overviewQuerySchema,
   schoolsQuerySchema,
   verificationsQuerySchema,
+  type KindergartenImportBody,
   type MembersQuery,
   type OverviewQuery,
   type SchoolsQuery,
@@ -17,7 +21,10 @@ import { ServiceAdminService } from './service-admin.service.js';
 @Roles('SUPER_ADMIN', 'OPERATOR', 'VIEWER')
 @Controller('service-admin')
 export class ServiceAdminController {
-  constructor(@Inject(ServiceAdminService) private readonly serviceAdmin: ServiceAdminService) {}
+  constructor(
+    @Inject(ServiceAdminService) private readonly serviceAdmin: ServiceAdminService,
+    @Inject(KindergartenImportService) private readonly kindergartenImport: KindergartenImportService
+  ) {}
 
   @Get('overview')
   overview(@Query(new ZodValidationPipe(overviewQuerySchema)) query: OverviewQuery) {
@@ -37,5 +44,16 @@ export class ServiceAdminController {
   @Get('verifications')
   verifications(@Query(new ZodValidationPipe(verificationsQuerySchema)) query: VerificationsQuery) {
     return this.serviceAdmin.verifications(query);
+  }
+
+  /** 수집 데이터 반영은 지도 데이터를 바꾸는 쓰기라 조회 전용 VIEWER는 제외한다. */
+  @Roles('SUPER_ADMIN', 'OPERATOR')
+  @HttpCode(200)
+  @Post('kindergarten-imports')
+  importKindergartens(
+    @CurrentMember() actor: MemberRow,
+    @Body(new ZodValidationPipe(kindergartenImportSchema)) body: KindergartenImportBody
+  ) {
+    return this.kindergartenImport.importKindergartens(actor, body);
   }
 }

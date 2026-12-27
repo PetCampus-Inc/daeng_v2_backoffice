@@ -14,7 +14,7 @@ Jira 티켓 없이 시작한 작업이라 파일 이름에 티켓 번호가 없�
 - 기획자가 로컬 수집기(`naver-pet-place-ai-scraper`)로 지역별 수집한 JSON을 백오피스에 올려, 전체 데이터를 엑셀표처럼
   보고 확인 필요 항목(⚠️)을 검수한 뒤 반영한다.
 - ⚠️가 남아 있어도 반영할 수 있어야 한다. 경고 이력은 반영 후에도 남는다.
-- 범위 밖: 수집 실행 자동화(백오피스 트리거), 서버 반영 API 구현. 반영 API는 아래 스펙으로만 남긴다.
+- 범위 밖: 수집 실행 자동화(백오피스 트리거), Java 백엔드 반영 엔드포인트 구현(아래 스펙으로 남긴다).
 
 ## 단계 (체크리스트 + 완료 기준)
 
@@ -22,8 +22,10 @@ Jira 티켓 없이 시작한 작업이라 파일 이름에 티켓 번호가 없�
       수정(업체명·주소·전화번호), 행 제외, 중복 덮어쓰기/건너뛰기 선택, 반영 전 확인창
 - [x] 기존 등록 데이터 중복 확인: `GET /service-admin/schools`를 페이지 순회해 `kindergartenPlaceId` 집합과 비교
 - [x] 반영 API 클라이언트 코드 (`POST /service-admin/kindergarten-imports`)
-- [ ] 서버 반영 API 구현 (BO 서버 + Java 백엔드 Redis 적재 연동)
-- [ ] OpenAPI 명세(`packages/api-spec/openapi.yaml`)에 반영 API 추가 후 orval 재생성
+- [x] 서버 반영 API 구현 (BO 서버: 이력·항목 저장, 중복 판정, Java 내부 API 호출)
+- [x] OpenAPI 명세(`packages/api-spec/openapi.yaml`)에 반영 API 추가
+- [ ] Java 백엔드 `POST /api/v0/platform-admin/kindergarten-imports` 구현 (지도 반영의 마지막 단계)
+- [ ] DB 마이그레이션 적용 (`apps/server/drizzle/0007_kindergarten_import.sql`)
 
 ## 반영 API 스펙 (서버 구현용)
 
@@ -73,21 +75,33 @@ Jira 티켓 없이 시작한 작업이라 파일 이름에 티켓 번호가 없�
 }
 ```
 
-주의: Java 백엔드 `KindergartenRedisLoader`는 기동 시 Redis를 비우고 info_new.json으로 다시 적재한다. 반영 API가 Redis에
-직접 쓰면 재기동 때 사라지므로, 적재 경로를 info_new 원본 갱신 또는 로더와 합치는 방식으로 정해야 한다.
+지도 반영 경로 결정 (2026-12-27): BO 서버는 Redis에 직접 쓰지 않는다. BO에 Redis 연결이 없고, Java
+`KindergartenRedisLoader`가 기동 시 Redis를 비우고 info_new.json으로 다시 채우므로 직접 쓰면 재기동 때 사라진다. 대신 BO
+서버가 기존 내부 API 패턴(`X-Backoffice-Api-Key`)으로 Java `POST /api/v0/platform-admin/kindergarten-imports`를
+호출한다. BO는 호출 전에 이력·항목을 BO DB (`kindergarten_import`, `kindergarten_import_item`)에 남기고, Java 호출이
+실패하면 이력을 FAILED로 표시하고 502 `KINDERGARTEN_IMPORT_FAILED`를 반환한다. 성공한 것처럼 만들지 않는다.
+
+Java 쪽 필요 작업:
+
+- `POST /api/v0/platform-admin/kindergarten-imports` 엔드포인트. 요청은
+  `{ importId, duplicatePolicy, items: [{ placeId, data }] }`.
+- `data`를 지도 적재 형식(info_new)으로 변환해 Redis `kindergarten:{장소ID}`에 적재한다.
+- 재기동 생존 보장: info_new 원본 갱신 또는 로더가 반영분을 함께 읽도록 통합해야 한다. 이게 없으면 반영분이 재기동 때
+  사라진다.
+- 중복 판정은 BO가 이미 했으므로 Java는 받은 항목을 그대로 적재하면 된다.
 
 ## 검증 기록 (항목 / 실행 명령 / 결과)
 
-| 항목                  | 실행 명령                        | 결과                           |
-| --------------------- | -------------------------------- | ------------------------------ |
-| 검수 로직 단위 테스트 | `pnpm --filter @daeng/web test`  | 아래 PR 본문 참고              |
-| 린트                  | `pnpm --filter @daeng/web lint`  | 아래 PR 본문 참고              |
-| 빌드·타입체크         | `pnpm --filter @daeng/web build` | 아래 PR 본문 참고              |
-| 실제 반영             | 미실행                           | 서버 반영 API가 없어 실행 불가 |
+| 항목                  | 실행 명령                        | 결과                                  |
+| --------------------- | -------------------------------- | ------------------------------------- |
+| 검수 로직 단위 테스트 | `pnpm --filter @daeng/web test`  | 아래 PR 본문 참고                     |
+| 린트                  | `pnpm --filter @daeng/web lint`  | 아래 PR 본문 참고                     |
+| 빌드·타입체크         | `pnpm --filter @daeng/web build` | 아래 PR 본문 참고                     |
+| 실제 반영             | 미실행                           | Java 반영 엔드포인트가 없어 실행 불가 |
 
 ## 남은 결정·후속 작업
 
-- 서버 반영 API 구현 담당과 Redis 적재 경로(위 주의 참고) 결정
+- Java 반영 엔드포인트 구현 담당 결정 (스펙은 위 참고)
 - 반영 이력 조회 화면 필요 여부
 - 사진·영업시간·가격 셀 인라인 수정 범위 확대 여부
 
