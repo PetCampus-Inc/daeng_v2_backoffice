@@ -1,7 +1,9 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
+import { configureBodyParsers } from './body-parser.js';
 import { AUTH_CONFIG, type AuthConfig } from './auth/auth.constants.js';
 import { buildCorsOptions } from './auth/cors.js';
 import { readApiDocsEnabled, readPort } from './config.js';
@@ -16,7 +18,8 @@ async function bootstrap(): Promise<void> {
   const port = readPort(process.env.PORT);
   const initialSuperAdminEmail = readInitialSuperAdminEmail(process.env.INITIAL_SUPER_ADMIN_EMAIL);
   const apiDocument = readApiDocsEnabled(process.env.API_DOCS_ENABLED) ? await loadOpenApiDocument() : undefined;
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  configureBodyParsers(app);
   app.enableShutdownHooks();
   app.enableCors(buildCorsOptions(app.get<AuthConfig>(AUTH_CONFIG).allowedOrigins));
   if (initialSuperAdminEmail) {
