@@ -1686,6 +1686,41 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /service-admin/kindergarten-imports:
+    post:
+      tags: ['홈·고객 관리']
+      operationId: importKindergartens
+      summary: 유치원 수집 데이터 반영
+      description: |-
+        기획자가 로컬 수집기로 모은 유치원 JSON을 검수한 뒤 반영합니다. 경고가 남아 있어도 반영할 수 있고,
+        경고 코드는 이력으로 남습니다. 장소 ID가 없는 건은 건너뜁니다. 지도 반영은 Java 내부 API가 맡으며,
+        실패하면 502와 함께 반영 이력이 FAILED로 남습니다. SUPER_ADMIN·OPERATOR만 호출할 수 있습니다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KindergartenImportRequest'
+      responses:
+        '200':
+          description: 반영 결과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KindergartenImportResponse'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '502':
+          description: 지도 반영 실패
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -1871,6 +1906,64 @@ components:
             $ref: '#/components/schemas/TermsVersionConflictError'
 
   schemas:
+    KindergartenImportRequest:
+      type: object
+      required: [fileName, duplicatePolicy, items]
+      properties:
+        fileName:
+          type: string
+          description: 업로드한 파일 이름. 이력 표시용
+        duplicatePolicy:
+          type: string
+          enum: [SKIP, OVERWRITE]
+          description: 기존 장소 ID와 겹칠 때 건너뛸지 덮어쓸지
+        items:
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items:
+            type: object
+            required: [data, warningCodes]
+            properties:
+              data:
+                type: object
+                additionalProperties: true
+                description: 수집 원본에 검수 화면 인라인 수정을 반영한 객체
+              warningCodes:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    [
+                      MISSING_PLACE_ID,
+                      MISSING_NAME,
+                      NAME_NO_KEYWORD,
+                      MISSING_PHONE,
+                      MISSING_ADDRESS,
+                      MISSING_COORDINATES,
+                      COORDINATES_OUT_OF_KOREA,
+                      NO_PHOTOS,
+                      NO_BUSINESS_HOURS,
+                      NO_PRICE,
+                      DUPLICATE_IN_FILE,
+                      DUPLICATE_EXISTING,
+                    ]
+    KindergartenImportResponse:
+      type: object
+      required: [importId, requestedCount, importedCount, overwrittenCount, skippedCount, warningCount]
+      properties:
+        importId:
+          type: string
+        requestedCount:
+          type: integer
+        importedCount:
+          type: integer
+        overwrittenCount:
+          type: integer
+        skippedCount:
+          type: integer
+        warningCount:
+          type: integer
     Error:
       type: object
       description: 에러 응답입니다. 입력 검증에 실패했을 때만 `details`가 포함됩니다.
