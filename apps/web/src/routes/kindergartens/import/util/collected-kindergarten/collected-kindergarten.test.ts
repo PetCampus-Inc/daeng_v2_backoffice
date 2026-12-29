@@ -24,6 +24,43 @@ describe('parseCollectedKindergartens', () => {
     expect(row.price).toContain('30000');
   });
 
+  it('수집기 원본의 문자열 영업시간과 요일별 영업시간을 읽는다', () => {
+    const [compressed, daily] = parseCollectedKindergartens(
+      JSON.stringify([
+        {
+          ...COMPLETE,
+          business_hours: [
+            {
+              name: 'default',
+              weekdays: '09:00 - 19:00',
+              weekends: '10:00 - 18:00',
+              days: { ['월']: { open: '09:00', close: '19:00' } },
+              offdays: ['일'],
+            },
+          ],
+        },
+        {
+          ...COMPLETE,
+          business_hours: [
+            {
+              name: 'default',
+              weekdays: null,
+              weekends: null,
+              days: {
+                ['월']: { open: '09:00', close: '19:00' },
+                ['화']: { open: '09:00', close: '19:00' },
+                ['수']: null,
+              },
+            },
+          ],
+        },
+      ])
+    );
+    expect(compressed.businessHours).toBe('평일 09:00~19:00 · 주말 10:00~18:00 · 일 휴무');
+    expect(daily.businessHours).toBe('월 09:00~19:00 · 화 09:00~19:00');
+    expect(getKindergartenWarnings(compressed, new Set(), new Set())).toEqual([]);
+  });
+
   it('배열도 items도 아니면 오류를 던진다', () => {
     expect(() => parseCollectedKindergartens('{"a":1}')).toThrow();
   });

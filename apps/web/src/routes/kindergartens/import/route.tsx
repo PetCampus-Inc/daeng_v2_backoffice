@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import axios from 'axios';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 
@@ -7,6 +8,7 @@ import { Card } from '@/ui/atoms/card';
 import { Input } from '@/ui/atoms/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/atoms/table';
 import { useLeaveGuard } from '@/store/leave-guard';
+import type { ApiError } from '@/type/api';
 import { ConfirmDialog } from '@/ui/molecules/confirm-dialog';
 import { cn } from '@/util/cn';
 import { formatDocumentTitle } from '@/util/page-config';
@@ -20,6 +22,18 @@ import {
 } from './util/collected-kindergarten';
 
 type EditableField = 'name' | 'address' | 'phone';
+
+/** 서버가 준 오류 코드·메시지를 그대로 보여 줘야 원인을 바로 알 수 있다. */
+function describeImportError(error: unknown): string {
+  if (axios.isAxiosError<ApiError>(error)) {
+    const status = error.response?.status;
+    const code = error.response?.data?.code;
+    const message = error.response?.data?.message || error.response?.data?.errorMessage;
+    const detail = [status ? `HTTP ${status}` : '', code, message].filter(Boolean).join(' · ');
+    if (detail) return `반영에 실패했습니다. ${detail} 검수 내용은 그대로 남아 있습니다.`;
+  }
+  return '반영에 실패했습니다. 검수 내용은 그대로 남아 있습니다.';
+}
 
 function WarningMark({ warnings }: { warnings: KindergartenWarning[] }) {
   if (warnings.length === 0) return null;
@@ -146,9 +160,9 @@ export default function KindergartenImportRoute() {
           );
           toast.success('수집 데이터를 반영했습니다.');
         },
-        onError: () => {
+        onError: (error) => {
           setIsConfirmOpen(false);
-          toast.error('반영에 실패했습니다. 서버 반영 API가 아직 없을 수 있습니다. 검수 내용은 그대로 남아 있습니다.');
+          toast.error(describeImportError(error));
         },
       }
     );
