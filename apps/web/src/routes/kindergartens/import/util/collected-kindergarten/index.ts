@@ -34,6 +34,32 @@ function countPhotos(raw: Record<string, unknown>): number {
   return count;
 }
 
+/** 수집기 원본의 `"09:00 - 19:00"` 문자열과 변환본의 `{ open, close }` 객체를 모두 읽는다. */
+function describeTimeRange(value: unknown): string {
+  if (typeof value === 'string') {
+    const match = value.match(/(\d{1,2}:\d{2})\s*[-~]\s*(\d{1,2}:\d{2})/);
+    return match ? `${match[1]}~${match[2]}` : '';
+  }
+  const span = asRecord(value);
+  const open = span ? asText(span.open) : '';
+  const close = span ? asText(span.close) : '';
+  return open && close ? `${open}~${close}` : '';
+}
+
+/** 수집기 원본의 요일별 `days` 객체를 읽는다. 평일·주말 압축 표기가 없을 때만 쓴다. */
+function describeDayHours(value: unknown): string {
+  const days = asRecord(value);
+  if (!days) return '';
+  const entries = ['월', '화', '수', '목', '금', '토', '일']
+    .map((day) => ({ day, range: describeTimeRange(days[day]) }))
+    .filter((entry) => entry.range);
+  if (entries.length === 0) return '';
+  if (entries.length === 7 && entries.every((entry) => entry.range === entries[0].range)) {
+    return `매일 ${entries[0].range}`;
+  }
+  return entries.map((entry) => `${entry.day} ${entry.range}`).join(' · ');
+}
+
 function describeBusinessHours(value: unknown): string {
   if (typeof value === 'string') return value.trim();
   if (!Array.isArray(value) || value.length === 0) return '';
@@ -41,16 +67,27 @@ function describeBusinessHours(value: unknown): string {
   for (const entry of value) {
     const record = asRecord(entry);
     if (!record) continue;
+    if (record.is_24h === true) {
+      parts.push('24시간');
+      continue;
+    }
+    const entryParts: string[] = [];
     for (const key of ['weekdays', 'weekends']) {
-      const span = asRecord(record[key]);
-      const open = span ? asText(span.open) : '';
-      const close = span ? asText(span.close) : '';
-      if (open && close) parts.push(`${key === 'weekdays' ? '평일' : '주말'} ${open}~${close}`);
+      const range = describeTimeRange(record[key]);
+      if (range) entryParts.push(`${key === 'weekdays' ? '평일' : '주말'} ${range}`);
+    }
+    if (entryParts.length === 0) {
+      const dayHours = describeDayHours(record.days);
+      if (dayHours) entryParts.push(dayHours);
     }
     const name = asText(record.name);
-    const open = asText(record.open);
-    const close = asText(record.close);
-    if (open && close) parts.push(`${name || '영업'} ${open}~${close}`);
+    const range = describeTimeRange(record);
+    if (range) entryParts.push(`${name || '영업'} ${range}`);
+    if (entryParts.length > 0 && Array.isArray(record.offdays)) {
+      const offdays = record.offdays.map(asText).filter(Boolean);
+      if (offdays.length > 0) entryParts.push(`${offdays.join('·')} 휴무`);
+    }
+    parts.push(...entryParts);
   }
   return parts.join(' · ');
 }
